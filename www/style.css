@@ -271,3 +271,81 @@ body.sammespil{background:#22b8a4;color:#0d2f2b}
 .sammespil #giv:disabled{box-shadow:0 0 0 12px #fff}
 @media(max-height:640px){.vaelg button{min-height:50px!important}}
 tfoot th{white-space:nowrap}
+
+/* De seks spil med fælles udseende. Hvert spil vælger kun sine farver:
+   --bag baggrund, --paa tekst på den, --ink mørk tekst, --lys2 lyse felter, --kant skygger og rammer, --knap/--knapt/--knaps knappen, --frem fremhævet */
+body.farvespil{background:var(--bag);color:var(--paa)}
+.spion{--bag:#26356f;--paa:#fff;--ink:#141d42;--lys2:#e3e7f7;--kant:#8d98c9;--knap:#ff5a4d;--knapt:#2b0503;--knaps:#101a44;--frem:#ffd84a;--felt:#3a4a8c;--felt2:#5567b0}
+.forbud{--bag:#c4242d;--paa:#fff;--ink:#3d0b0f;--lys2:#fde6e4;--kant:#d38a8a;--knap:#ffd84a;--knapt:#3d0b0f;--knaps:#85121a;--frem:#ffd84a;--felt:#a3161f;--felt2:#7f0d15}
+.mest{--bag:#ff9cc6;--paa:#4a0f35;--ink:#4a0f35;--lys2:#ffe5f0;--kant:#c987a9;--knap:#4a0f35;--knapt:#fff;--knaps:#c95c8f;--frem:#ffd84a;--felt:#ffc3dc;--felt2:#ff7fb4}
+.tegn{--bag:#79c6f7;--paa:#0e2b52;--ink:#0e2b52;--lys2:#e0f1fd;--kant:#7ea3c4;--knap:#0e2b52;--knapt:#fff;--knaps:#3c8cc4;--frem:#ffd84a;--felt:#b3defa;--felt2:#54aeeb}
+.mime{--bag:#6238c9;--paa:#fff;--ink:#23104f;--lys2:#ece5fc;--kant:#a893d8;--knap:#ffd84a;--knapt:#23104f;--knaps:#3c1c91;--frem:#ffd84a;--felt:#4d28aa;--felt2:#8059e0}
+.sandt{--bag:#ff9447;--paa:#3b1500;--ink:#3b1500;--lys2:#ffeadb;--kant:#cc9871;--knap:#3b1500;--knapt:#fff;--knaps:#c65c12;--frem:#ffd84a;--felt:#ffbb8a;--felt2:#ff7d22}
+.farvespil :focus-visible{outline-color:var(--paa)}.farvespil :is(.panel,dialog,.hemmelig) :focus-visible{outline-color:var(--ink)}
+.farvespil .knap{background:var(--knap);color:var(--knapt);box-shadow:0 5px 0 var(--knaps)}
+.farvespil .knap:active{box-shadow:0 1px 0 var(--knaps)}
+.farvespil .knap.hvid{background:#fff;color:var(--ink)}
+.farvespil dialog .knap{box-shadow:0 5px 0 var(--kant)}
+.farvespil dialog .knap.hvid{background:var(--lys2)}
+.farvespil .knap:disabled{opacity:1;background:var(--lys2);color:var(--ink);box-shadow:none;cursor:default}
+.farvespil .rund{background:color-mix(in srgb,var(--paa) 20%,transparent)}
+.farvespil :is(.segment,.chips button,.panel .rund,.lukpop){background:var(--lys2)}
+.farvespil .segment button{background:none}
+.farvespil :is(.segment,.chips) [aria-pressed=true]{background:var(--ink);color:#fff}
+.farvespil input{border-color:var(--kant);color:var(--ink)}
+.farvespil input::placeholder,.farvespil :is(.hint,.tilfoej,small){color:color-mix(in srgb,var(--ink) 78%,#fff)}
+.farvespil :is(th,td){border-color:var(--ink)}
+.farvespil .stilling li{background:var(--felt)}.farvespil .stilling i{background:var(--felt2)}.farvespil .stilling .forrest i{background:var(--frem)}
+.farvespil .gaettere button{background:var(--frem);color:var(--ink);box-shadow:0 4px 0 #b98f00}
+.farvespil .vaelg button{background:var(--lys2);box-shadow:0 4px 0 var(--kant)}
+.farvespil .vaelg [aria-pressed=true]{background:var(--frem);box-shadow:0 4px 0 #b98f00}
+.farvespil .plus{background:var(--frem)}
+.farvespil #giv{position:sticky;bottom:0;box-shadow:0 5px 0 var(--kant),0 0 0 12px #fff}
+.farvespil #giv:disabled{box-shadow:0 0 0 12px #fff}
+.farvetitel{font-size:min(11.5vw,48px);text-align:center}
+.hemmelig{flex:1;min-height:230px;display:grid;align-content:center;justify-items:center;gap:12px;padding:28px 22px;border-radius:26px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 8px 0 #0002;font-size:18px}
+.hemmelig p{max-width:30ch;text-wrap:balance}
+.hemmelig h1{font-size:min(12vw,54px);max-width:100%;overflow-wrap:anywhere}
+.hemmelig h1.lang{font-size:min(9.5vw,42px)}
+.hemmelig.lukket{background:var(--felt);color:var(--paa);border:5px solid #fff}
+.hemmelig.spm h1{font-size:min(9.6vw,42px)}
+.hemmelig.snak h1{font-size:40px}
+.hoej{min-height:176px;align-content:end}
+.styring .vaerdi,.vaerdi{text-align:center;text-wrap:balance}
+.nedtaelling b{color:var(--ink)}
+.slor{min-height:44px;padding:4px 16px;border:0;border-radius:14px;background:var(--lys2);font-weight:800}
+.par{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.par .knap{padding:8px 6px;font-size:18px}
+.farvespil .knap.fejl{background:var(--ink);color:#fff}
+.knap.stor{min-height:72px;font-size:26px}
+.ur{position:relative;flex:none;isolation:isolate;overflow:hidden;height:40px;border-radius:20px;background:var(--felt);display:grid;place-items:center;font:800 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.ur i{position:absolute;inset:0 auto 0 0;z-index:-1;background:var(--felt2)}
+.ur.snart-slut{color:#3d0b0f}.ur.snart-slut i{background:#ff6b5e}.ur.snart-slut{background:#ffd3ce}
+.forbudkort{flex:1;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:#fff;color:var(--ink);text-align:center;box-shadow:0 8px 0 #0002}
+.forbudkort h1{font-size:min(11vw,48px,(min(100vw,480px) - 64px)/(var(--ord)*.62));padding:18px 14px 14px;background:var(--frem);overflow-wrap:break-word}
+.forbudkort p{padding:12px 0 0;font-weight:800;color:#a3161f}
+.forbudkort ul{list-style:none;margin:0;padding:4px 20px 14px;flex:1;display:grid;align-content:space-evenly}
+.forbudkort li{padding:3px 0;font:800 min(6.6vw,27px)/1.2 var(--display)}
+.forbudkort li+li{border-top:2px solid var(--lys2)}
+.opgoer{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.opgoer button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px;border:0;border-radius:16px;background:var(--felt);color:var(--paa);text-align:left;line-height:1.2}
+.opgoer span{flex:none;font-weight:800;font-size:15px}
+.opgoer .r1{background:#fff;color:var(--ink)}.opgoer .r-1{background:var(--ink);color:#fff}
+.opgoer .r1 span::before{content:"✓ "}
+.laerred{position:relative;border-radius:22px;overflow:hidden;background:#fff;flex:1;min-height:210px;box-shadow:0 6px 0 #0002}
+.laerred canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.laerred .knap{position:absolute;inset:50% 24px auto;width:auto;transform:translateY(-50%)}
+.tegneside{gap:12px;height:100vh;height:100dvh;min-height:0}
+.palet{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;justify-items:center}
+.palet button{width:100%;max-width:46px;height:44px;border:4px solid #fff;border-radius:14px;background:var(--f,#fff);display:grid;place-items:center;padding:0}
+.palet [aria-pressed=true]{outline:4px solid var(--ink);outline-offset:0}
+.palet svg{width:26px;height:26px}
+.dom{justify-self:center;padding:6px 26px!important;border-radius:16px;color:#fff;font:800 34px/1.15 var(--display)}
+.dom.Sandt{background:#1f8a3a}.dom.Falsk{background:#c4242d}
+.fakta-kort p{font-size:17px}
+.bunke .farvebunke{position:absolute;inset:0;z-index:1;overflow:hidden;display:flex;flex-direction:column;border:5px solid #fff;border-radius:15px;background:var(--bag);color:var(--paa);box-shadow:0 8px 0 #0003;transform:rotate(-2deg)}
+.farvebunke b{padding:8% 4px 0;font:800 min(5.6vw,27px)/1 var(--display);text-wrap:balance}
+.farvebunke svg{flex:1;min-height:0;width:100%;padding:4% 9% 9%}
+.farvebunke text{font-family:var(--display);font-weight:800;fill:#4a0f35}
+.bunke:has(.farvebunke)::before,.bunke:has(.farvebunke)::after{box-shadow:inset 0 0 0 200px var(--felt2),0 6px 0 #0003}
+@media(max-height:620px){.tegneside{gap:8px}.tegneside .knap{min-height:46px}.tegneside .palet button{height:38px}.hemmelig{padding:18px 16px;min-height:200px}.forbudkort h1{padding:10px 12px 8px}.forbudkort p{padding-top:6px}.forbudkort li{padding:1px 0;font-size:20px}.knap.stor{min-height:60px}}

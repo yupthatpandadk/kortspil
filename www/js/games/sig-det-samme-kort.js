@@ -1,6 +1,5 @@
 // Kortene til Sig det samme. Ét emne pr. linje. Fire tilfældige emner bliver til ét kort.
 // Gode emner har flere mulige svar, men et par stykker, som mange tænker på først.
-const linjer = t => t.trim().split('\n').map(l => l.trim());
 const SAMME_KORT = {
   hjem: { navn: 'Hjem og hverdag', kort: linjer(`
     Noget, man altid leder efter

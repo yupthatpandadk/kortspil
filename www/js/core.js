@@ -1,7 +1,7 @@
 // Appens skal: forside, navigation (hash), lagring og dialoger. Spillene ligger i js/games/.
 //
 // Et spil registreres med:
-//   App.register({ id, navn, beskrivelse, fakta, tema (css-klasse eller funktion af s), forside(), igang(s), start(), vis(s), handlinger })
+//   App.register({ id, navn, beskrivelse, fakta, tema (css-klasse eller funktion af s), forside(), igang(s), start(), vis(s), handlinger, opdater?(s), efter?(s) })
 //   start() -> ny tilstand (ren JSON), vis(s) -> HTML, handlinger[navn](s, værdi, element) ændrer s.
 //   Knapper bruger data-do="navn" og evt. data-v="værdi".
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -82,6 +82,7 @@ const App = {
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
     const popFoer = root.querySelector('dialog.pop'), rul = popFoer?.scrollTop;
     root.innerHTML = g ? g.vis(this.now()) : this.home();
+    if (g) g.efter?.(this.now()); // fx tegning på et lærred, når skærmen er på plads
     const d = root.querySelector('dialog');
     if (popFoer) d?.classList.add('aaben'); // den er allerede oppe og skal ikke glide ind igen
     if (d) { d.tabIndex = -1; d.showModal(); const samme = popFoer && focus && d.querySelector(`#${focus}`); (samme || d).focus({ preventScroll: true }); d.scrollTop = samme ? rul : 0; d.addEventListener('cancel', e => { e.preventDefault(); this.act('luk'); }); }
@@ -92,7 +93,7 @@ const App = {
     return `<div class="side forside"><h1>Kortspil</h1>
       <div class="spilliste">${this.games.map(g => {
         const s = this.state[g.id], igang = s && g.igang(s);
-        return `<section class="valg"><button class="bunke" data-do="spil" data-v="${g.id}" aria-label="Åbn ${esc(g.navn)}">${g.forside()}</button>
+        return `<section class="valg"><button class="bunke ${String(g.tema).split("farvespil ")[1] || ""}" data-do="spil" data-v="${g.id}" aria-label="Åbn ${esc(g.navn)}">${g.forside()}</button>
           <h2>${esc(g.navn)}</h2><p>${esc(g.beskrivelse)}</p><p class="fakta">${esc(igang || g.fakta)}</p>
           <button class="knap" id="aabn-${g.id}" data-do="spil" data-v="${g.id}">${igang ? 'Fortsæt' : 'Spil'}</button></section>`;
       }).join('')}</div>

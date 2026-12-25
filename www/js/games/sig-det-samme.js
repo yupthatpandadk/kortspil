@@ -2,7 +2,7 @@
 const F = Faelles, PR = 4; // emner pr. kort
 const ALLE = Object.values(SAMME_KORT).flatMap(k => k.kort);
 const pulje = s => s.kat.flatMap(k => SAMME_KORT[k].kort);
-const og = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} og ${l.at(-1)}` : l[0];
+const og = F.og;
 const point = (s, n) => n < 2 ? 0 : n === s.spillere.length ? 2 : 1;
 
 const boble = (tekst, k) => `<svg class="boble ${k}" viewBox="0 0 100 84" aria-hidden="true"><path d="M12 4h76a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8H42L24 81V64H12a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8z"/><text x="50" y="44" text-anchor="middle">${tekst}</text></svg>`;
@@ -29,7 +29,7 @@ const spil = s => {
     return `<li class="nu" aria-current="step"><h1>${esc(t)}</h1></li>`;
   }).join('');
   const knapper = r ? (s.ark === 'gaet' ? '' : resultat(s, r))
-    : taeller ? '<div class="nedtaelling"><b id="tal">3</b></div>'
+    : taeller ? Taeller.vis
     : s.fase === 'svar' ? (s.ark === 'gaet' ? '' : `<button class="knap" id="hvem" data-do="ark" data-v="gaet">Hvem sagde det samme?</button><button class="link" id="om" data-do="tael">Tæl ned igen</button>`)
     : `<p class="vaerdi">Tænk på et svar. Sig det alle sammen, når der står NU.</p>
       <button class="knap" id="tael" data-do="tael">Tæl ned</button>
@@ -64,9 +64,6 @@ const REGLER = `<p>Det gælder ikke om at svare klogt, men om at svare det samme
   <h3>To grupper</h3><p>Siger to is og to andre kage, har alle fire en makker. Så får de alle point.</p>
   <h3>Er I i tvivl?</h3><p>Bestem selv, om to svar er ens nok. Vil I være helt sikre, så skriv svarene ned først.</p>`;
 
-let ur; // nedtællingen lever kun, mens skærmen er åben
-const stopUr = () => { clearInterval(ur); ur = 0; };
-const vend = s => { s.ny = true; setTimeout(() => { s.ny = false; }); scrollTo(0, 0); };
 const nyt = s => {
   Object.assign(s, { fase: 'klar', valgt: [], skaerm: 'spil' });
   if (!s.set.includes(s.bunke[s.i])) s.set.push(s.bunke[s.i]);
@@ -78,43 +75,22 @@ App.register({
   fakta: `3 til 8 personer, ${ALLE.length} emner`,
   forside: () => forside,
   igang: s => s.skaerm === 'spil' && `I er nået til kort ${Math.floor(s.i / PR) + 1} af ${s.bunke.length / PR}`,
-  // Navnene følger med fra et af de andre spil.
-  start: () => {
-    const kendte = Object.values(App.state).map(t => t.spillere || []).find(p => p.some(n => n.trim())) || [];
-    return { skaerm: 'opsaetning', spillere: [...kendte, '', '', ''].slice(0, Math.max(3, kendte.length)), antal: 10, kat: Object.keys(SAMME_KORT), set: [], bunke: [], log: [], trin: PR, i: 0, fase: 'klar', valgt: [], ark: null };
-  },
-  // Blev appen lukket midt i en nedtælling, begynder den forfra.
-  opdater: s => { if (s.fase === 'tael' && !ur) s.fase = 'klar'; },
+  start: () => F.start(3, SAMME_KORT, { antal: 10, trin: PR, fase: 'klar' }),
+  opdater: s => Taeller.opdater(s),
   vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s) : opsaetning(s)) + F.ark(s, REGLER),
   handlinger: {
     ...F.handlinger,
-    start(s) { Object.assign(s, { bunke: F.traek(s, pulje(s), s.antal * PR), log: [], i: 0, ark: null }); nyt(s); vend(s); },
+    start(s) { Object.assign(s, { bunke: F.traek(s, pulje(s), s.antal * PR), log: [], i: 0, ark: null }); nyt(s); F.vend(s); },
     skift(s) { const ny = F.andet(s, pulje(s)); if (ny) { s.bunke[s.i] = ny; nyt(s); App.say(ny); } },
-    tael(s) {
-      stopUr();
-      s.fase = 'tael';
-      const trin = ['2', '1', 'NU!'];
-      App.say('3');
-      ur = setInterval(() => {
-        const tal = document.getElementById('tal');
-        if (App.game()?.id !== 'sig-det-samme' || !tal) { stopUr(); if (s.fase === 'tael') s.fase = 'klar'; App.save(); return; }
-        if (!trin.length) { stopUr(); App.act('sagt'); return; }
-        const t = trin.shift(), ny = tal.cloneNode();
-        ny.textContent = t; ny.className = t === 'NU!' ? 'nu' : '';
-        tal.replaceWith(ny); // nyt element, så animationen kører igen
-        App.say(t);
-      }, 900);
-    },
+    tael(s) { Taeller.start(s, 'NU!'); },
     sagt(s) { s.fase = 'svar'; s.ark = 'gaet'; },
-    ark(s, v) { stopUr(); if (s.fase === 'tael') s.fase = 'klar'; s.ark = v; },
-    vaelg(s, v) { s.valgt = s.valgt.includes(+v) ? s.valgt.filter(i => i !== +v) : [...s.valgt, +v].sort(); },
-    alle(s) { s.valgt = s.valgt.length === s.spillere.length ? [] : s.spillere.map((_, i) => i); },
+    ark(s, v) { Taeller.stop(s); s.ark = v; },
     giv(s) { if (!s.log[s.i] && s.valgt.length !== 1) s.log[s.i] = { p: [...s.valgt], pt: point(s, s.valgt.length) }; },
     videre(s) {
       s.ark = null;
       if (++s.i >= s.bunke.length) { s.skaerm = 'slut'; scrollTo(0, 0); return; }
       nyt(s);
-      if (s.i % PR === 0) vend(s);
+      if (s.i % PR === 0) F.vend(s);
     },
   },
 });

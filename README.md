@@ -1,8 +1,8 @@
 # Kortspil
 
-Kortspil til Android og iOS. Spil: **Gæt** (sange, dyr, havdyr, legetøj, eventyr, tegneserier og superhelte), **Krypteret** og **Sig det samme**. Bygget med Capacitor 8.
+Kortspil til Android og iOS. Spil: **Gæt** (sange, dyr, havdyr, legetøj, eventyr, tegneserier og superhelte), **Krypteret**, **Sig det samme**, **Hvem er spionen?**, **Forbudte ord**, **Mimeleg**, **Hvem er mest…?**, **Tegn og gæt** og **Sandt eller falsk**. Bygget med Capacitor 8.
 
-- `www/` – selve appen. Nye spil lægges i `www/js/games/`, bruger byggeklodserne i `www/js/faelles.js` og indlæses i `www/index.html`.
+- `www/` – selve appen. Nye spil lægges i `www/js/games/`, bruger byggeklodserne i `www/js/faelles.js` (og temaet `farvespil` i `www/style.css`) og indlæses i `www/index.html`.
 - `android/`, `ios/` – de to app-projekter.
 - `assets/` – ikon og startbillede. Android-ikonets lag i `mipmap-anydpi-v26` er rettet i hånden.
 
