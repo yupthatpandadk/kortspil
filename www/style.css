@@ -211,3 +211,12 @@ dialog.pop.ud::backdrop{animation:frem .2s reverse both}
 .logo.langt b{font-size:.6em}.logo.langt i{font-size:.44em}
 .noder .stjerne{stroke:none}
 .logo.solo b{font-size:1.6em}.titel .logo.solo b{font-size:1.35em}
+
+/* Genrer under Sange */
+.genrer{margin-top:6px;padding:14px;border-radius:18px;background:#e9f6e2}
+.genrer h3{font-size:18px;margin-bottom:10px}
+.genrer .chips button{background:#fff}
+.genrer .chips [aria-pressed=true]{background:#1f7a1c}
+.genrer.ind{animation:genreind .3s ease-out}
+@keyframes genreind{from{opacity:0;transform:translateY(-12px)}}
+@media(prefers-reduced-motion:reduce){.genrer.ind{animation:none}}

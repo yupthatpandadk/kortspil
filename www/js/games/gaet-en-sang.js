@@ -40,6 +40,17 @@ const bagside = kat => { const figur = kat && erSang(kat) ? NODE : SPOERG; retur
   <path class="f3" d="M0 330c90-70 190 40 300-40v130H0z"/><path d="M0 385c110-50 200 20 300-20v55H0z" fill="#fff"/>
   <g opacity=".3" transform="translate(9 9)">${figur}</g><g fill="#fff">${figur}</g></svg>${logo(kat)}</span>`; };
 
+// "Sange" er én kategori. Når den er slået til, kan man vælge genrer under den.
+const genrer = s => s.kat.filter(erSang);
+const kategorier = s => {
+  const chip = (k, v, paa, handling = 'kat') => `<button type="button" id="kat-${k}" data-do="${handling}" data-v="${k}" aria-pressed="${paa}">${v}</button>`;
+  const sange = genrer(s).length > 0;
+  return `<fieldset><legend>Hvad skal I gætte?</legend><div class="chips">
+      ${chip('sange', 'Sange', sange, 'sange').replace('aria-pressed', `aria-expanded="${sange}" aria-pressed`)}${Object.entries(GAET_KORT).map(([k, v]) => chip(k, v.navn, s.kat.includes(k))).join('')}</div>
+    ${sange ? `<div class="genrer${s.nyGenre ? ' ind' : ''}" role="group" aria-labelledby="genretitel"><h3 id="genretitel">Hvilke sange?</h3>
+      <div class="chips">${Object.entries(SANG_KORT).map(([k, v]) => chip(k, v.navn, s.kat.includes(k))).join('')}</div></div>` : ''}</fieldset>`;
+};
+
 const opsaetning = s => {
   const n = antalKort(s), min = paaTur(s) ? 2 : 1;
   return `<div class="side">${F.top('')}<h1 class="titel">${logo()}<span class="sr">Gæt</span></h1>
@@ -47,8 +58,7 @@ const opsaetning = s => {
     ${F.spillere(s, min, 'Hvem gætter med?')}
     <fieldset><legend>Oplæser</legend>${F.segment('laeser', [['tur', 'Skifter på tur'], ['fast', 'Samme hele tiden']], s.laeser)}
       <p class="hint">${paaTur(s) ? 'Alle er med på listen. Den, der læser op, kan ikke få point på kortet.' : 'Oplæseren er ikke med på listen og kæmper ikke om point.'}</p></fieldset>
-    ${F.kategorier(s, GAET_KORT, 'Hvad skal I gætte?')}
-    ${F.kategorier(s, SANG_KORT, 'Sange')}
+    ${kategorier(s)}
     <fieldset><legend>Længde</legend>${F.segment('antal', [[5, 'Kort'], [10, 'Mellem'], [20, 'Lang']], s.antal)}
       <p class="hint">${ental(n, 'kort', 'kort')}${paaTur(s) ? `. Alle læser op ${ental(n / s.spillere.length, 'gang', 'gange')}` : ''}.</p></fieldset>
   </form>
@@ -94,6 +104,18 @@ App.register({
   handlinger: {
     ...F.handlinger,
     laeser(s, v) { s.laeser = v; if (v === 'tur' && s.spillere.length < 2) s.spillere.push(''); },
+    // Den sidste kategori og den sidste genre kan ikke slås fra.
+    kat(s, v) {
+      if (!s.kat.includes(v)) s.kat.push(v);
+      else if (s.kat.length > 1 && !(erSang(v) && genrer(s).length === 1)) s.kat = s.kat.filter(k => k !== v);
+    },
+    sange(s) {
+      const nu = genrer(s);
+      if (!nu.length) { // de genrer, man valgte sidst, kommer tilbage
+        s.kat.push(...(s.genrer || Object.keys(SANG_KORT)));
+        s.nyGenre = true; setTimeout(() => { s.nyGenre = false; });
+      } else if (s.kat.length > nu.length) { s.genrer = nu; s.kat = s.kat.filter(k => !erSang(k)); }
+    },
     start(s) {
       Object.assign(s, { bunke: F.traek(s, pulje(s), antalKort(s)), log: [], i: 0, ark: null });
       nytKort(s); scrollTo(0, 0);
