@@ -28,7 +28,7 @@ const spil = s => {
       <div class="smaa">${s.hint ? '' : '<button class="link" id="hint" data-do="hint">Vis hint (1 point)</button>'}
         ${F.andet(s, pulje(s)) ? '<button class="link" id="skift" data-do="skift">Skift kort</button>' : ''}</div></div></div>`;
   return `<div class="side">${top}
-    <article class="loesning${s.ny ? ' ny' : ''}"><span>Krypteret</span><h1>${esc(svar)}</h1><p class="haint">Hint: ${esc(hint)}</p><p>${esc(note)}</p><p class="lyd">“${esc(krypt)}”</p></article>
+    <article class="loesning${s.ny ? ' ny' : ''}"><span>Krypteret</span><h1 style="--ord:${Math.max(...svar.split(' ').map(o => o.length))}">${esc(svar)}</h1><p class="haint">Hint: ${esc(hint)}</p><p>${esc(note)}</p><p class="lyd">“${esc(krypt)}”</p></article>
     ${r ? F.resultat(s, r) : F.hvem(s, point(s))}</div>${F.popup(s, { point: point(s), svar })}`;
 };
 
