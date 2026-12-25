@@ -31,7 +31,7 @@ const top = titel => `${F.top(titel, 1).replace(/<button class="rund" id="pointk
 const styrer = (id, a, tekst, vent) => V.vaert ? knap(id, a, tekst) : `<p class="vaerdi">${vent || `${esc(V.styrer)} går videre, når I er klar.`}</p>`;
 const klarliste = () => `<ul class="klarliste" id="klarliste" data-del="klar" aria-label="Hvem har svaret">${V.spillere.filter(p => p.med).map(p => `<li class="${p.klar ? 'ja' : ''}${p.online ? '' : ' vaek'}">${esc(p.navn)}<span class="sr">${p.klar ? ' har svaret' : p.online ? ' mangler' : ' er væk'}</span></li>`).join('')}</ul>`;
 const tving = () => V.vaert ? knap('luk-runde', 'luk', 'Gå videre uden at vente', undefined, 'link') : '';
-const runde = () => V.spil === 'tegn-og-gaet' ? `Tegning ${V.runde} af ${V.runder}` : V.spil === 'spionen' ? `Runde ${V.runde} af ${V.runder}` : `Kort ${V.runde} af ${V.runder}`;
+const runde = () => ['forbudte-ord', 'mimeleg'].includes(V.spil) ? `Tur ${V.runde} af ${V.runder}` : V.spil === 'tegn-og-gaet' ? `Tegning ${V.runde} af ${V.runder}` : V.spil === 'spionen' ? `Runde ${V.runde} af ${V.runder}` : `Kort ${V.runde} af ${V.runder}`;
 
 const lobby = () => {
   const min = V.min - V.spillere.length;
@@ -42,7 +42,7 @@ const lobby = () => {
     <section class="panel"><fieldset><legend>${F.ental(V.spillere.length, 'spiller', 'spillere')}</legend><ul class="deltagere">${V.spillere.map(p => `<li class="${p.online ? '' : 'vaek'}"><span>${esc(p.navn)}${p.id === V.dig ? ' (dig)' : ''}${p.online ? '' : ' er væk'}</span>${V.vaert && p.id !== V.dig ? `<button class="rund" id="smid-${p.id}" data-do="gor" data-a="smid" data-v="${p.id}" aria-label="Tag ${esc(p.navn)} ud">${ikon('luk')}</button>` : ''}</li>`).join('')}</ul></fieldset>
     ${V.vaert ? `<fieldset><legend>Spil</legend><div class="chips">${V.spillene.map(([k, n]) => `<button type="button" id="spil-${k}" data-do="gor" data-a="spil" data-v="${k}" aria-pressed="${k === V.spil}">${esc(n)}</button>`).join('')}</div></fieldset>
       <fieldset><legend>Emner</legend><div class="chips">${V.kat.map(([k, n, ja]) => `<button type="button" id="kat-${k}" data-do="gor" data-a="kat" data-v="${k}" aria-pressed="${ja}">${esc(n)}</button>`).join('')}</div></fieldset>
-      <fieldset><legend>${V.prSpiller ? 'Tegninger til hver' : V.spil === 'spionen' ? 'Runder' : 'Antal kort'}</legend><div class="segment">${V.antalvalg.map(n => `<button type="button" id="antal-${n}" data-do="gor" data-a="antal" data-tal="${n}" aria-pressed="${n === V.antal}">${n}</button>`).join('')}</div></fieldset>`
+      <fieldset><legend>${V.prSpiller ? (V.spil === 'tegn-og-gaet' ? 'Tegninger til hver' : 'Ture til hver') : V.spil === 'spionen' ? 'Runder' : 'Antal kort'}</legend><div class="segment">${V.antalvalg.map(n => `<button type="button" id="antal-${n}" data-do="gor" data-a="antal" data-tal="${n}" aria-pressed="${n === V.antal}">${n}</button>`).join('')}</div></fieldset>`
       : `<p>I skal spille <b>${esc(V.navn)}</b>.</p>`}</section>
     <div class="bund">${fejl ? `<p class="fejl" role="alert">${esc(fejl)}</p>` : ''}${!V.vaert ? `<p class="vaerdi">${esc(V.styrer)} starter spillet.</p>` : min > 0 ? `<button class="knap" id="start" disabled>Mangler ${F.ental(min, 'spiller', 'spillere')}</button>` : knap('start', 'start', `Start ${esc(V.navn)}`)}</div></div>`;
 };
@@ -50,15 +50,47 @@ const qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.
 
 /* Resultatet af en runde: hvad skete der, og hvem fik point */
 const resultat = (titel, tekst) => {
-  const { ids, pt } = V.pkt, mig = ids.includes(V.dig);
-  return `<div class="rundeslut">${mig ? `<b class="plus">+${pt}</b>` : ''}<h2>${titel}</h2>${tekst || ''}${ids.length ? `<p class="vaerdi">${pt} point til ${ids.length === V.spillere.length ? 'alle' : navne(ids)}</p>` : '<p class="vaerdi">Ingen får point.</p>'}</div>`;
+  const { ids, pt, hver } = V.pkt, mig = ids.includes(V.dig);
+  const faar = hver ? `<ul class="stemmer">${[...ids].sort((a, b) => hver[b] - hver[a]).map(i => `<li><span>${navn(i)}</span><b>+${hver[i]}</b></li>`).join('')}</ul>` : `<p class="vaerdi">${pt} point til ${ids.length === V.spillere.length ? 'alle' : navne(ids)}</p>`;
+  return `<div class="rundeslut">${mig ? `<b class="plus">+${hver ? hver[V.dig] : pt}</b>` : ''}<h2>${titel}</h2>${tekst || ''}${ids.length ? faar : '<p class="vaerdi">Ingen får point.</p>'}</div>`;
 };
 const naeste = () => styrer('videre', 'videre', V.runde < V.runder ? 'Næste' : 'Se vinderen');
 const folk = (a, uden) => `<div class="gaettere vaelg">${V.spillere.filter(p => p.med && p.id !== uden).map(p => `<button id="p-${p.id}" data-do="gor" data-a="${a}" data-v="${p.id}" aria-pressed="${V.svar === p.id}">${esc(p.navn)}</button>`).join('')}</div>`;
 const stemmer = l => `<ul class="stemmer">${(l || []).map(x => `<li><span>${navn(x.id)}</span><b>${x.n}</b></li>`).join('')}</ul>`;
 const kort = (ind, kl = '') => `<article class="hemmelig ${kl}">${ind}</article>`;
 
+// Gæt og Krypteret: ledetråde på tid, og alle skriver deres gæt.
+const raad = (d, vis, videre) => {
+  if (V.fase === 'raad') return [`${ur()}${vis}${d.loest
+    ? `<div class="rundeslut"><b class="plus">+${d.loest}</b><h2>${esc(d.ord)}</h2><p class="vaerdi">Du har den! Sig det ikke højt endnu.</p></div>`
+    : `<form class="svarlinje" data-send="gaet"><input id="felt" data-input="kladde" maxlength="60" autocomplete="off" enterkeyhint="send" value="${esc(kladde)}" aria-label="Dit gæt" placeholder="Skriv dit gæt"><button class="knap" id="sendsvar">Gæt</button></form>
+      <div data-del="mitsvar" id="mitsvar" role="status">${d.forkert ? `<p class="vaerdi">Det er ikke <b>${esc(d.forkert)}</b>. Prøv igen.</p>` : ''}</div>`}${klarliste()}`,
+    (d.loest ? '' : `<div data-del="over" id="overboks">${knap('over', 'over', d.over ? 'Venter på de andre' : d.naeste ? `${videre} <small>${d.naeste} point</small>` : 'Jeg giver op', undefined, `knap${d.over ? ' valgt' : ''}`)}</div>`) + (V.vaert ? knap('luk-runde', 'luk', 'Slut kortet og vis svaret', undefined, 'link') : '')];
+  return [kort(`<p>Svaret var</p><h1>${esc(d.ord)}</h1>${d.note ? `<p>${esc(d.note)}</p>` : ''}`, 'lille') + resultat(d.loest ? 'Du gættede den!' : V.pkt.ids.length ? 'Du nåede det ikke' : 'Ingen gættede den'), naeste()];
+};
+// Forbudte ord og Mimeleg: én har turen, og de andre råber.
+const tur = (d, o) => {
+  const mig = d.tegner === V.dig, vagt = d.vagt === V.dig, n = navn(d.tegner), m = d.vagt ? navn(d.vagt) : '';
+  if (V.fase === 'klar') return mig ? [kort(`<p>Nu er det din tur til at</p><h1>${o.gør}</h1><p>${o.dig}</p>${m ? `<p>${m} holder øje med de forbudte ord.</p>` : ''}`), knap('begynd', 'begynd', `Start tiden <small>${d.sek} sekunder</small>`)]
+    : [kort(vagt ? `<p>Du er vagt for</p><h1>${n}</h1><p>Du kan se kortet. Tryk på “Forbudt ord”, hvis ${n} siger et af ordene. Du må ikke gætte med.</p>` : `<p>Gør dig klar til at gætte</p><h1>${n}</h1><p>skal ${o.gør}. ${o.dem}</p>`, 'lukket'), tving()];
+  const fundet = `<ul class="gaetliste" id="gaetliste" data-del="fundet">${d.tag.filter(t => t.r).slice(-14).reverse().map(t => `<li class="${t.r < 0 ? 'forkert' : ''}"><b>${esc(t.o)}</b> ${t.r < 0 ? 'forbudt ord' : navn(t.p)}</li>`).join('')}</ul>`;
+  if (V.fase === 'tur') {
+    if (!mig && !vagt) return [`${ur()}${kort(`<p>Råb, hvad det er!</p><h1>${n}</h1><p>${o.nu}</p>`, 'lukket')}${fundet}`, tving()];
+    const k = d.forbud.length ? `<article class="forbudkort"><h1 style="--ord:${Math.max(...d.ord.split(/[ -]/).map(x => x.length))}">${esc(d.ord)}</h1><p>${mig ? 'Du' : n} må ikke sige</p><ul>${d.forbud.map(f => `<li>${esc(f)}</li>`).join('')}</ul></article>` : kort(`<p>${esc(d.emne)}</p><h1 class="${d.ord.length > 20 ? 'lang' : ''}">${esc(d.ord)}</h1>`);
+    const fejl = knap('fejl', 'fejl', 'Forbudt ord', undefined, 'knap fejl');
+    if (vagt) return [ur() + k, fejl];
+    return [ur() + k, `<p class="vaerdi">Hvem gættede det?</p><div class="gaettere hurtig">${V.spillere.filter(p => p.med && p.id !== V.dig && p.id !== d.vagt).map(p => `<button id="r-${p.id}" data-do="gor" data-a="ram" data-v="${p.id}">${esc(p.navn)}</button>`).join('')}</div>
+      <div class="par">${knap('over', 'over', 'Spring over', undefined, 'knap hvid')}${d.forbud.length ? fejl : ''}</div>${d.tag.length ? knap('fortryd', 'fortryd', 'Fortryd det sidste', undefined, 'link') : ''}`];
+  }
+  const ramt = d.tag.filter(t => t.r > 0).length;
+  return [resultat(ramt ? `${F.ental(ramt, 'ord', 'ord')} gættet` : 'Ingen ord gættet') + (d.tag.length ? `<ul class="stemmer">${d.tag.map(t => `<li class="${t.r > 0 ? 'fler' : ''}"><span><b>${esc(t.o)}</b></span><span>${t.r > 0 ? navn(t.p) : t.r ? 'Forbudt ord' : 'Ikke gættet'}</span></li>`).join('')}</ul>` : ''), naeste()];
+};
+
 const SKAERM = {
+  'gaet-en-sang': d => raad(d, `<section class="raad" id="raad" data-del="raad"><p><b>${esc(d.emne)}</b><span>${d.vaerdi} point lige nu</span></p><ol aria-live="polite">${d.raad.map(t => `<li>${esc(t)}</li>`).join('')}</ol></section>`, 'Næste ledetråd'),
+  krypteret: d => raad(d, `<section class="hemmelig lille kryptisk" id="raad" data-del="raad"><h1>${esc(d.raad[0])}</h1><p aria-live="polite">${d.raad[1] ? `Hint: ${esc(d.raad[1])}` : 'Sig det højt. Hvad lyder det som?'}</p></section>`, 'Vis hint'),
+  'forbudte-ord': d => tur(d, { gør: 'forklare', dig: 'Forklar ordet uden at sige de forbudte ord. Tryk på navnet på den, der gætter det.', dem: 'Råb, når du tror, du har det.', nu: 'forklarer lige nu.' }),
+  mimeleg: d => tur(d, { gør: 'mime', dig: 'Vis ordet med kroppen uden at sige noget. Tryk på navnet på den, der gætter det.', dem: 'Råb, når du tror, du har det.', nu: 'mimer lige nu.' }),
   spionen(d) {
     const ordkort = skjult ? kort('<p>Dit kort er skjult</p><h1>• • •</h1>', 'lille') : d.spion ? kort(`<p>Du er</p><h1>Spionen</h1><p>Emnet er ${esc(d.emne.toLowerCase())}. Lad, som om du kender ordet.</p>`, 'lille') : kort(`<p>Ordet er</p><h1>${esc(d.ord)}</h1><p>Én af de andre er spion og kender ikke ordet.</p>`, 'lille');
     const mit = ordkort + `<button class="link" id="skjul" data-do="skjul">${skjult ? 'Vis mit kort' : 'Skjul mit kort'}</button>`;
@@ -109,12 +141,17 @@ const slut = () => {
 };
 const spil = () => {
   if (!V.med) return `<div class="side">${top(runde())}${kort('<p>Du er med fra</p><h1>Næste runde</h1><p>De andre er midt i en runde lige nu.</p>', 'lukket')}</div>`;
+  if (!SKAERM[V.spil]) return `<div class="side">${top(runde())}${kort('<h1>Opdater appen</h1><p>Din udgave kender ikke spillet endnu.</p>', 'lukket')}</div>`;
   const [midt, bund] = SKAERM[V.spil](V.d);
   return `<div class="side sammenside">${top(runde())}${midt}<div class="bund">${bund}</div></div>`;
 };
 
 const REGLER = {
   '': '<p>Én starter et spil og får en kode. De andre skriver koden eller skanner QR-koden, og så er I med på hver jeres telefon.</p><h3>Uden app</h3><p>Den, der ikke har appen, kan åbne linket i sin browser.</p><h3>Ryger forbindelsen?</h3><p>Appen forbinder selv igen, og du beholder dine point. De andre venter 20 sekunder på dig.</p>',
+  'gaet-en-sang': '<p>Alle ser de samme ledetråde på deres telefon. Skriv dit gæt, så snart du har en idé. Du må prøve lige så tit, du vil.</p><h3>Point</h3><p>Du får 5 point på den første ledetråd og ét mindre for hver, der kommer. Alle, der gætter den, får point.</p><h3>Ledetråde</h3><p>Der kommer en ny hvert 20. sekund, eller når alle, der mangler, trykker på “Næste ledetråd”.</p><h3>Stavning</h3><p>Små slåfejl og manglende tegn gør ikke noget. Det i parentes behøver du ikke skrive.</p>',
+  krypteret: '<p>Teksten er volapyk, men lyder som noget rigtigt, når man siger det højt. Skriv, hvad der egentlig står.</p><h3>Point</h3><p>2 point uden hint og 1 point med. Alle, der gætter det, får point.</p><h3>Hint</h3><p>Det kommer efter 40 sekunder, eller når alle, der mangler, beder om det.</p>',
+  'forbudte-ord': '<p>Én forklarer ordet uden at sige de fem forbudte ord, og de andre råber. Tryk på navnet på den, der gætter det, så kommer det næste.</p><h3>Vagten</h3><p>Én anden kan også se kortet og trykker på “Forbudt ord”, hvis der bliver sagt et. Vagten gætter ikke med. I skiftes til at være vagt.</p><h3>Point</h3><p>Den, der gætter, og den, der forklarer, får 1 point for hvert ord. Et forbudt ord koster den, der forklarer, 1 point, men man kan ikke få mindre end 0 i en tur.</p>',
+  mimeleg: '<p>Ordet står kun på telefonen hos den, der mimer. Vis det med kroppen, og sig ikke en lyd. De andre råber, hvad de tror.</p><h3>Point</h3><p>Tryk på navnet på den, der gætter det. I får 1 point hver.</p><h3>Det må du ikke</h3><p>Du må ikke tale, forme ord med munden eller pege på ting i rummet.</p>',
   spionen: '<p>Alle ser det samme ord på deres telefon, undtagen spionen. Spørg hinanden på skift, og stem så på den, I tror er spionen.</p><h3>Point</h3><p>Slipper spionen væk, får spionen 2 point. Bliver spionen fundet, må spionen vælge mellem 12 ord. Er det rigtigt, får spionen 1 point. Ellers får alle andre 1 point.</p>',
   'hvem-er-mest': '<p>Vælg den, spørgsmålet passer bedst på. Du må gerne vælge dig selv. Ingen kan se, hvad du svarer, før alle er klar.</p><h3>Point</h3><p>Alle, der valgte den, som fik flest stemmer, får 1 point. Står det lige, får ingen point.</p>',
   'sandt-eller-falsk': '<p>Er påstanden sand eller fundet på? Svar på din egen telefon.</p><h3>Point</h3><p>Alle, der har ret, får 1 point.</p>',
@@ -130,12 +167,13 @@ const ark = s => {
 const vis = s => (!V ? ind(s) : V.fase === 'lobby' ? lobby() : V.fase === 'slut' ? slut() : spil()) + ark(s);
 
 /* Tegn skærmen om. Skriver eller tegner man, skiftes kun de dele ud, der er ændret, så tastatur og streg får fred. */
+const PAAVEJ = ['svar', 'tegn', 'raad', 'tur'];
 let noegle = '';
 const paa = () => App.game()?.id === 'sammen';
 const tegn = () => {
   if (!paa()) return;
-  const ny = V ? [V.kode, V.spil, V.fase, V.runde, V.med, V.vaert, V.d?.lige, V.d?.ord].join() : '';
-  const samme = V && ny === noegle && ['svar', 'tegn'].includes(V.fase) && !document.querySelector('#app dialog');
+  const ny = V ? [V.kode, V.spil, V.fase, V.runde, V.med, V.vaert, V.d?.lige, V.d?.ord, V.d?.vagt, V.d?.tag?.length && (V.d.tegner === V.dig)].join() : '';
+  const samme = V && ny === noegle && PAAVEJ.includes(V.fase) && !document.querySelector('#app dialog');
   noegle = ny;
   if (!samme) { App.render(); return; }
   const t = document.createElement('template'); t.innerHTML = vis(App.now());
@@ -147,7 +185,7 @@ const tegn = () => {
 const vaagen = async () => { try { if (V && !document.hidden && (!laas || laas.released)) laas = await navigator.wakeLock.request('screen'); } catch {} };
 document.addEventListener('visibilitychange', vaagen);
 const ud = tekst => { const s = st(); V = null; fejl = tekst || null; s.kode = s.noegle = ''; s.ark = null; streger = []; B.luk(); laas?.release?.().catch(() => {}); laas = null; App.save(); tegn(); };
-B.aendret = () => { if (V && ['svar', 'tegn'].includes(V.fase)) tegn(); else if (paa()) App.render(); };
+B.aendret = () => { if (V && PAAVEJ.includes(V.fase)) tegn(); else if (paa()) App.render(); };
 B.modtag = m => {
   const s = st();
   if (m.t === 'inde') { s.kode = m.kode; s.noegle = m.noegle; s.skriv = ''; fejl = null; App.save(); }
@@ -173,13 +211,13 @@ const forbind = async hilsen => {
   if (!adresse) await findServer();
   if (!adresse) { fejl = 'Appen har ingen server at forbinde til.'; App.render(); return; }
   // Når forbindelsen har været nede, går man ind igen med sin egen nøgle.
-  B.aabn(adresse, () => s.noegle && (V || hilsen.t === 'igen') ? { t: 'med', kode: s.kode, noegle: s.noegle, igen: true } : hilsen);
+  B.aabn(adresse, () => s.noegle && (V || hilsen.t === 'igen') ? { t: 'med', kode: s.kode, noegle: s.noegle, igen: true } : { ver: 2, ...hilsen });
 };
 
 // Streger sendes samlet, så nettet kan følge med.
 let puls = [], pulsUr = 0;
 const toem = () => { clearTimeout(pulsUr); pulsUr = 0; while (puls.length) B.send({ t: 'streg', op: 'mere', p: puls.splice(0, 300) }); };
-setInterval(() => { if (V?.fase === 'tegn' && paa()) { const u = document.getElementById('ur'); if (u) u.outerHTML = ur(); } }, 500);
+setInterval(() => { if (['tegn', 'raad', 'tur'].includes(V?.fase) && paa()) { const u = document.getElementById('ur'); if (u) u.outerHTML = ur(); } }, 500);
 addEventListener('resize', () => { if (paa()) Laerred.tegnAlt(streger); });
 document.addEventListener('submit', e => { const a = e.target.dataset.send; if (a && paa()) App.game().handlinger.sendtekst(st(), a); }); // uden at tegne om, så tastaturet bliver oppe
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'kode') App.act('deltag'); });
@@ -194,7 +232,7 @@ App.register({
     if (adresse === undefined && !soeger) { soeger = true; setTimeout(async () => { await findServer(); if (s.noegle && adresse && !V && !s.skriv) forbind({ t: 'igen' }); }); }
   },
   efter: () => {
-    if (V?.fase === 'tegn' || V?.fase === 'resultat') Laerred.efter(streger, {
+    if (V?.spil === 'tegn-og-gaet' && ['tegn', 'resultat'].includes(V.fase)) Laerred.efter(streger, {
       maa: () => V?.fase === 'tegn' && V.d.tegner === V.dig && B.status === 'aaben', farve: () => st().farve,
       ny: x => { toem(); B.send({ t: 'streg', op: 'ny', f: x.f, p: x.p }); }, mere: p => { puls.push(...p); pulsUr ||= setTimeout(toem, 45); }, slut: toem });
   },

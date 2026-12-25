@@ -23,7 +23,7 @@ const opsaetning = s => `<div class="side">${F.top('')}<h1 class="krypttitel">Kr
     <fieldset><legend>Længde</legend>${F.segment('antal', [[10, 'Kort'], [20, 'Mellem'], [30, 'Lang']], s.antal)}
       <p class="hint">${antalKort(s)} kort.</p></fieldset>
   </form>
-  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button></div></div>`;
+  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button>${F.flere()}</div></div>`;
 
 const spil = s => {
   const [svar, krypt, hint, note] = kort(s.bunke[s.i]), r = s.log[s.i];

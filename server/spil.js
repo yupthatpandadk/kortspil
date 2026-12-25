@@ -5,8 +5,8 @@ import vm from 'node:vm';
 
 const sti = f => new URL(`../www/js/games/${f}.js`, import.meta.url);
 const KORT = vm.runInNewContext(`const linjer = t => t.trim().split('\\n').map(l => l.trim());
-  ${['ord-kort', 'hvem-er-mest-kort', 'sandt-eller-falsk-kort', 'sig-det-samme-kort'].map(f => readFileSync(sti(f), 'utf8')).join('\n')}
-  ;({ ORD_KORT, MEST_KORT, FAKTA_KORT, SAMME_KORT })`);
+  ${['ord-kort', 'hvem-er-mest-kort', 'sandt-eller-falsk-kort', 'sig-det-samme-kort', 'gaet-en-sang-kort', 'gaet-kort', 'krypteret-kort', 'forbudte-ord-kort'].map(f => readFileSync(sti(f), 'utf8')).join('\n')}
+  ;({ ORD_KORT, MEST_KORT, FAKTA_KORT, SAMME_KORT, SANG_KORT, GAET_KORT, KRYPT_KORT, FORBUD_KORT })`);
 const ord = l => Object.fromEntries(l.map(k => [k, KORT.ORD_KORT[k]]));
 
 export const nu = { tid: () => Date.now() }; // testen kan stille uret
@@ -23,6 +23,99 @@ const afstand = (a, b) => {
 };
 // Tåler én slåfejl i lange ord, men ikke i tal.
 export const ens = (a, b) => { a = rens(a); b = rens(b); return a === b || (Math.min(a.length, b.length) >= 6 && !/\d/.test(a + b) && afstand(a, b) <= 1); };
+
+// Til hele svar som sangtitler: tåler flere slåfejl, manglende mellemrum og tegn, og at det i parentes er udeladt.
+const tal = t => t.replace(/\D/g, '');
+export const naer = (gaet, svar) => {
+  const pak = t => rens(String(t).replace(/['’]/g, '').replace(/&/g, ' og ')).replace(/aa/g, 'å').replace(/ /g, '');
+  const a = pak(gaet);
+  return !!a && [svar, svar.replace(/\(.*?\)/g, '')].map(pak).some(b => b && tal(a) === tal(b) && (a === b
+    || (b.length >= 3 && !/ /.test(rens(svar)) && ['en', 'et', 'n', 't'].some(e => a === b + e))
+    || (Math.min(a.length, b.length) >= 6 && afstand(a, b) <= Math.max(1, Math.floor(b.length / 7)))));
+};
+
+// Ledetråde på tid: alle skriver deres gæt, og jo før man har den, jo flere point.
+const raadspil = ({ navn, kat, antal, sek, vaerdi, raad, note = () => '' }) => ({
+  navn, kat, antal, sek, min: 2,
+  runde(r) {
+    const [k, o] = r.kort();
+    r.d = { emne: kat[k].navn, ord: o[0], raad: raad(o), note: note(o), nr: 0, loest: {}, over: {}, forkert: {} };
+    r.fase = 'raad'; r.slutter = nu.tid() + sek * 1000;
+  },
+  act(r, p, a, v) {
+    const d = r.d;
+    if (r.fase !== 'raad' || p.id in d.loest) return;
+    if (a === 'gaet' && typeof v === 'string' && rens(v)) {
+      const t = v.trim().slice(0, 60);
+      if (naer(t, d.ord)) d.loest[p.id] = vaerdi[d.nr]; else d.forkert[p.id] = t;
+    } else if (a === 'over') d.over[p.id] = true;
+    else return;
+    this.videre(r);
+  },
+  // Næste ledetråd, når alle, der mangler, har bedt om den. Runden slutter, når alle har gættet den.
+  videre(r) {
+    if (r.fase !== 'raad') return;
+    const d = r.d, mangler = r.med().filter(p => !(p.id in d.loest));
+    if (!mangler.length) return this.luk(r);
+    if (mangler.every(p => d.over[p.id] || (!p.online && nu.tid() - p.vaekSiden >= VENT))) this.frem(r);
+  },
+  frem(r) {
+    if (r.d.nr + 1 >= r.d.raad.length) return this.luk(r);
+    r.d.nr++; r.d.over = {}; r.slutter = nu.tid() + sek * 1000;
+  },
+  luk(r) { r.fordel(r.d.loest); },
+  vaek(r) { this.videre(r); },
+  vis(r, p) {
+    const d = r.d, slut = r.fase === 'resultat', pt = d.loest[p.id];
+    return { emne: d.emne, raad: slut ? d.raad : d.raad.slice(0, d.nr + 1), ialt: d.raad.length, vaerdi: vaerdi[d.nr], naeste: vaerdi[d.nr + 1], sek, over: !!d.over[p.id], forkert: d.forkert[p.id], loest: pt,
+      ...(!slut && { rest: r.rest() }), ...((slut || pt) && { ord: d.ord, note: d.note }) };
+  },
+});
+
+// Ture på tid: én viser eller forklarer, og de andre råber. Den, der har turen, trykker på navnet på den, der gættede.
+// Med vagt: vagten kan også se kortet og melder forbudte ord.
+const turspil = ({ navn, kat, min, vagt }) => ({
+  navn, kat, min, antal: [1, 2, 3], prSpiller: true, sek: 60,
+  runde(r) {
+    const p = r.med().sort((a, b) => a.tegnet - b.tegnet)[0]; p.tegnet++;
+    r.d = { tegner: p.id, vagt: null, tag: [], sidst: 0 };
+    if (vagt) this.nyVagt(r);
+    r.fase = 'klar';
+  },
+  nyVagt(r) {
+    const l = r.med().filter(p => p.id !== r.d.tegner).sort((a, b) => (a.vagt || 0) - (b.vagt || 0)), p = l.length > 1 ? l[0] : null;
+    if (p) p.vagt = (p.vagt || 0) + 1;
+    r.d.vagt = p?.id ?? null;
+  },
+  act(r, p, a, v) {
+    const d = r.d, tur = p.id === d.tegner;
+    if (r.fase === 'klar' && tur && a === 'begynd') { r.fase = 'tur'; r.slutter = nu.tid() + this.sek * 1000; [d.emne, d.kort] = this.nyt(r); return; }
+    if (r.fase !== 'tur') return;
+    if (a === 'fortryd' && tur && d.tag.length) { const t = d.tag.pop(); d.kort = t.kort; d.emne = t.emne; return; }
+    if (nu.tid() - d.sidst < 400) return; // dobbelttryk
+    const gaetter = a === 'ram' && tur && v !== d.tegner && v !== d.vagt && r.med().some(q => q.id === v);
+    if (!gaetter && !(a === 'over' && tur) && !(a === 'fejl' && vagt && (tur || p.id === d.vagt))) return;
+    d.tag.push({ kort: d.kort, emne: d.emne, r: gaetter ? 1 : a === 'fejl' ? -1 : 0, ...(gaetter && { p: v }) });
+    d.sidst = nu.tid(); [d.emne, d.kort] = this.nyt(r);
+  },
+  nyt(r) { const [k, o] = r.kort(); return [kat[k].navn, [].concat(o)]; },
+  luk(r) {
+    const d = r.d, hver = {};
+    if (r.fase === 'tur') d.tag.push({ kort: d.kort, r: 0 });
+    for (const t of d.tag) if (t.p) hver[t.p] = (hver[t.p] || 0) + 1;
+    hver[d.tegner] = Math.max(0, d.tag.reduce((n, t) => n + t.r, 0));
+    r.fordel(hver);
+  },
+  vaek(r, p) {
+    if (r.fase === 'resultat') return;
+    if (p.id === r.d.tegner) this.luk(r); else if (p.id === r.d.vagt) this.nyVagt(r);
+  },
+  vis(r, p) {
+    const d = r.d, ser = r.fase === 'tur' && (p.id === d.tegner || p.id === d.vagt);
+    return { tegner: d.tegner, vagt: d.vagt, sek: this.sek, tag: d.tag.map(t => ({ o: t.kort[0], r: t.r, p: t.p })),
+      ...(r.fase === 'tur' && { rest: r.rest() }), ...(ser && { emne: d.emne, ord: d.kort[0], forbud: d.kort.slice(1) }) };
+  },
+});
 
 // Hvert spil: runde(r) lægger en ny runde, svar(r, p, v) gemmer et svar, luk(r) gør runden op, vis(r, p) er det, spilleren må se.
 const SPIL = {
@@ -115,10 +208,16 @@ const SPIL = {
     vaek(r, p) { if (p.id === r.d.tegner && r.fase !== 'resultat') r.giv([], 0); },
     vis(r, p) {
       const d = r.d, t = p.id === d.tegner;
-      return { tegner: d.tegner, gaet: d.gaet, sek: this.sek, ...(r.fase === 'tegn' && { rest: Math.max(0, Math.ceil((r.slutter - nu.tid()) / 1000)) }), ...((t || r.fase === 'resultat') && { ord: d.ord }), ...(r.fase === 'resultat' && { vinder: d.vinder }) };
+      return { tegner: d.tegner, gaet: d.gaet, sek: this.sek, ...(r.fase === 'tegn' && { rest: r.rest() }), ...((t || r.fase === 'resultat') && { ord: d.ord }), ...(r.fase === 'resultat' && { vinder: d.vinder }) };
     },
   },
+  'gaet-en-sang': raadspil({ navn: 'Gæt', kat: { ...KORT.GAET_KORT, ...KORT.SANG_KORT }, antal: [5, 10, 15], sek: 20, vaerdi: [5, 4, 3, 2, 1], raad: o => o.slice(1, 6) }),
+  krypteret: raadspil({ navn: 'Krypteret', kat: KORT.KRYPT_KORT, antal: [5, 10, 20], sek: 40, vaerdi: [2, 1], raad: o => [o[1], o[2]], note: o => o[3] }),
+  'forbudte-ord': turspil({ navn: 'Forbudte ord', kat: KORT.FORBUD_KORT, min: 3, vagt: true }),
+  mimeleg: turspil({ navn: 'Mimeleg', kat: ord(['handling', 'dyr', 'job', 'ting', 'scene']), min: 2 }),
 };
+// Version 2.1 af appen og ældre kan kun de fem første.
+const NYE = ['gaet-en-sang', 'krypteret', 'forbudte-ord', 'mimeleg'];
 export const SPILLENE = Object.keys(SPIL);
 
 const FEJL = t => Object.assign(new Error(t), { tilSpiller: true });
@@ -135,12 +234,13 @@ export class Rum {
     this.spil = id; this.kat = Object.keys(this.g.kat); this.antal = this.g.antal[this.g.prSpiller ? 0 : 1];
   }
 
-  tilfoej(navn) {
+  tilfoej(navn, ver = 2) {
     navn = rensNavn(navn);
     if (!navn) throw FEJL('Skriv dit navn først.');
     if (this.spillere.length >= 10) throw FEJL('Der er ikke plads til flere i spillet.');
     if (this.spillere.some(p => p.navn.toLowerCase() === navn.toLowerCase())) throw FEJL(`Der er allerede en, der hedder ${navn}. Vælg et andet navn.`);
-    const p = { id: randomBytes(4).toString('hex'), noegle: randomBytes(16).toString('hex'), navn, point: 0, online: true, vaekSiden: 0, med: false, tegnet: 0 };
+    if (ver < 2 && NYE.includes(this.spil) && this.igang()) throw FEJL(`Du skal have den nyeste udgave af appen for at spille ${this.g.navn}.`);
+    const p = { ver, id: randomBytes(4).toString('hex'), noegle: randomBytes(16).toString('hex'), navn, point: 0, online: true, vaekSiden: 0, med: false, tegnet: 0 };
     this.spillere.push(p);
     return p;
   }
@@ -174,6 +274,13 @@ export class Rum {
     for (const p of this.spillere) if (ids.includes(p.id)) p.point += pt;
     this.fase = 'resultat';
   }
+  fordel(hver) {
+    hver = Object.fromEntries(Object.entries(hver).filter(([, n]) => n > 0));
+    this.pkt = { ids: Object.keys(hver), pt: 0, hver };
+    for (const p of this.spillere) p.point += hver[p.id] || 0;
+    this.fase = 'resultat';
+  }
+  rest() { return Math.max(0, Math.ceil((this.slutter - nu.tid()) / 1000)); }
   nyRunde() {
     for (const p of this.spillere) p.med = true;
     this.svar = {}; this.pkt = null; this.slutter = 0;
@@ -187,14 +294,15 @@ export class Rum {
   }
   // Kaldes hvert sekund. Giver true, når noget er ændret.
   tik() {
-    const foer = this.fase, runder = this.svar;
-    if (this.fase === 'tegn' && nu.tid() >= this.slutter) this.g.luk(this);
+    const foer = this.fase, runder = this.svar, nr = this.d.nr;
+    if (this.fase === 'raad') { if (nu.tid() >= this.slutter) this.g.frem(this); else this.g.videre(this); }
+    if (['tegn', 'tur'].includes(this.fase) && nu.tid() >= this.slutter) this.g.luk(this);
     const vaek = id => { const p = this.spillere.find(q => q.id === id); return !p || (!p.online && nu.tid() - p.vaekSiden >= VENT); };
-    if (['klar', 'tegn'].includes(this.fase) && vaek(this.d.tegner)) this.g.luk(this);
+    if (['klar', 'tegn', 'tur'].includes(this.fase) && vaek(this.d.tegner)) this.g.luk(this);
     if (this.fase === 'gaet' && vaek(this.d.spion)) this.g.luk(this);
     this.tjek();
     const v = this.spillere.length ? this.vaerten().id : null, nyVaert = v !== this.sidsteVaert; this.sidsteVaert = v;
-    return nyVaert || foer !== this.fase || runder !== this.svar;
+    return nyVaert || foer !== this.fase || runder !== this.svar || nr !== this.d.nr;
   }
 
   act(p, a, v) {
@@ -209,7 +317,9 @@ export class Rum {
       } else if (a === 'smid') { const q = this.spillere.find(q => q.id === v && q !== p); if (q) { this.fjern(q); return { smidt: q }; } }
       else if (a === 'start') {
         if (this.spillere.length < g.min) throw FEJL(`I skal være mindst ${g.min} for at spille ${g.navn}`);
-        for (const q of this.spillere) { q.point = 0; q.tegnet = 0; }
+        const gamle = this.spillere.filter(q => q.ver < 2);
+        if (gamle.length && NYE.includes(this.spil)) throw FEJL(`${gamle.map(q => q.navn).join(' og ')} skal have den nyeste udgave af appen, før I kan spille ${g.navn}.`);
+        for (const q of this.spillere) { q.point = 0; q.tegnet = 0; q.vagt = 0; }
         this.runde = 1; this.runder = this.antal * (g.prSpiller ? this.spillere.length : 1); this.nyRunde();
       }
       return;
@@ -219,7 +329,7 @@ export class Rum {
       if (this.runde >= this.runder || this.spillere.length < 2) this.fase = 'slut'; else { this.runde++; this.nyRunde(); }
       return;
     }
-    if (a === 'luk' && vaert && ['svar', 'gaet', 'tegn', 'klar'].includes(this.fase)) { g.luk(this); return; }
+    if (a === 'luk' && vaert && ['svar', 'gaet', 'tegn', 'klar', 'raad', 'tur'].includes(this.fase)) { g.luk(this); return; }
     if (a === 'svar' && this.fase === 'svar' && p.med) {
       if (g.laes) v = g.laes(v);
       if (v === undefined || !g.gyldigt(this, p, v)) return;
@@ -248,9 +358,9 @@ export class Rum {
     const g = this.g, v = {
       t: 'vis', kode: this.kode, spil: this.spil, navn: g.navn, fase: this.fase, runde: this.runde, runder: this.runder,
       dig: p.id, med: p.med, vaert: this.vaert(p), styrer: this.vaerten().navn, min: g.min,
-      spillere: this.spillere.map(q => ({ id: q.id, navn: q.navn, point: q.point, online: q.online, med: q.med, klar: this.fase === 'svar' && q.id in this.svar })),
+      spillere: this.spillere.map(q => ({ id: q.id, navn: q.navn, point: q.point, online: q.online, med: q.med, klar: (this.fase === 'svar' && q.id in this.svar) || (this.fase === 'raad' && q.id in this.d.loest) })),
     };
-    if (this.fase === 'lobby') Object.assign(v, { kat: Object.entries(g.kat).map(([k, x]) => [k, x.navn, this.kat.includes(k)]), antal: this.antal, antalvalg: g.antal, prSpiller: !!g.prSpiller, spillene: SPILLENE.map(k => [k, SPIL[k].navn]) });
+    if (this.fase === 'lobby') Object.assign(v, { kat: Object.entries(g.kat).map(([k, x]) => [k, x.navn, this.kat.includes(k)]), antal: this.antal, antalvalg: g.antal, prSpiller: !!g.prSpiller, spillene: SPILLENE.filter(k => p.ver >= 2 || !NYE.includes(k)).map(k => [k, SPIL[k].navn]) });
     else if (this.fase !== 'slut') { v.d = g.vis(this, p); if (this.fase === 'svar') v.svar = this.svar[p.id]; if (this.fase === 'resultat') v.pkt = this.pkt; }
     return v;
   }

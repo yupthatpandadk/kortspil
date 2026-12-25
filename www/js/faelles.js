@@ -4,7 +4,7 @@
 // Med s.hold er det hold og ikke enkelte spillere, der får point.
 const linjer = t => t.trim().split('\n').map(l => l.trim());
 // Spil, der også kan spilles med en telefon til hver, og deres farver.
-const FLERE = { spionen: 'spion', 'hvem-er-mest': 'mest', 'tegn-og-gaet': 'tegn', 'sandt-eller-falsk': 'sandt', 'sig-det-samme': 'samme' };
+const FLERE = { 'gaet-en-sang': 'gaetfler', krypteret: 'kryptfler', spionen: 'spion', 'forbudte-ord': 'forbud', mimeleg: 'mime', 'hvem-er-mest': 'mest', 'tegn-og-gaet': 'tegn', 'sandt-eller-falsk': 'sandt', 'sig-det-samme': 'samme' };
 const Faelles = {
   kald: s => s.hold ? 'Hold' : 'Spiller',
   navn: (s, i) => s.spillere[i].trim() || `${Faelles.kald(s)} ${i + 1}`,

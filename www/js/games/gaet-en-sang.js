@@ -62,7 +62,7 @@ const opsaetning = s => {
     <fieldset><legend>Længde</legend>${F.segment('antal', [[5, 'Kort'], [10, 'Mellem'], [20, 'Lang']], s.antal)}
       <p class="hint">${ental(n, 'kort', 'kort')}${paaTur(s) ? `. Alle læser op ${ental(n / s.spillere.length, 'gang', 'gange')}` : ''}.</p></fieldset>
   </form>
-  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button></div></div>`;
+  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button>${F.flere()}</div></div>`;
 };
 
 const videregiv = s => `<div class="side midt">${F.top(`Kort ${s.i + 1} af ${s.bunke.length}`, 1)}

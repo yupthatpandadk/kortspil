@@ -10,7 +10,7 @@ Kortspil til Android og iOS. Spil: **Gæt** (sange, dyr, havdyr, legetøj, event
 Kør `npm install` først, og `npm run sync` efter hver ændring i `www/`.
 
 ## Spil på flere telefoner
-Hvem er spionen?, Hvem er mest…?, Tegn og gæt, Sandt eller falsk og Sig det samme kan spilles med en telefon til hver. Det kræver en server. På Ubuntu:
+Alle ni spil kan også spilles med en telefon til hver. Det kræver en server. På Ubuntu:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/yupthatpandadk/kortspil/main/server/install.sh | sudo bash

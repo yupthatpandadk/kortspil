@@ -65,7 +65,7 @@ wss.on('connection', (ws, req) => {
     try {
       if (m.t === 'opret') {
         if (rum.size >= MAX_RUM || forMange(ip, 'opret', 20)) return send(ws, { t: 'fejl', tekst: 'Serveren har travlt. Prøv igen om lidt.' });
-        const r = new Rum(nyKode(), m.spil), p = r.tilfoej(m.navn);
+        const r = new Rum(nyKode(), m.spil), p = r.tilfoej(m.navn, +m.ver || 1);
         rum.set(r.kode, r); tilslut(r, p);
       } else if (m.t === 'med') {
         const r = rum.get(String(m.kode).toUpperCase().trim()), p = r && m.noegle && r.spillere.find(p => ensNoegle(m.noegle, p.noegle));
@@ -73,7 +73,7 @@ wss.on('connection', (ws, req) => {
         if (m.igen) return send(ws, { t: 'slut', tekst: r ? 'Du er ikke længere med i spillet.' : 'Spillet findes ikke længere.' });
         if (!r) return send(ws, { t: 'fejl', felt: 'kode', tekst: forMange(ip, 'kode', 30) ? 'For mange forsøg. Vent et minut.' : 'Der er ikke noget spil med den kode.' });
         if (forMange(ip, 'med', 60)) return send(ws, { t: 'fejl', tekst: 'For mange forsøg. Vent et minut.' });
-        tilslut(r, r.tilfoej(m.navn));
+        tilslut(r, r.tilfoej(m.navn, +m.ver || 1));
       } else if (!ws.p) return;
       else if (m.t === 'forlad') forlad();
       else if (m.t === 'streg') { if (ws.r.streg(ws.p, m)) for (const p of ws.r.spillere) if (p !== ws.p) send(forbindelser.get(p), m); }

@@ -1,6 +1,6 @@
 // Spiller alle spillene igennem uden netværk. Kør: npm test
 import assert from 'node:assert/strict';
-import { Rum, SPILLENE, nu, ens } from './spil.js';
+import { Rum, SPILLENE, nu, ens, naer } from './spil.js';
 let t = 1e6; nu.tid = () => t;
 const nyt = (spil, n) => { const r = new Rum('ABCD', spil), p = Array.from({ length: n }, (_, i) => r.tilfoej(`P${i}`)); return [r, p]; };
 
@@ -48,6 +48,38 @@ assert(ens('En Hund!', 'hund') && ens('chokolade', 'chokolde') && !ens('hest', '
   r.act(G[0], 'gaet', 'noget helt andet'); assert.equal(r.fase, 'tegn'); r.act(G[1], 'gaet', r.d.ord.toUpperCase()); assert.equal(r.fase, 'resultat'); assert.equal(G[1].point, 1); assert.equal(T.point, 1);
   r.act(p[0], 'videre'); const T2 = p.find(q => q.id === r.d.tegner); assert.notEqual(T2, T); r.act(T2, 'begynd'); t += 91000; assert(r.tik()); assert.equal(r.fase, 'resultat');
   r.act(p[0], 'videre'); r.act(p.find(q => q.id === r.d.tegner), 'begynd'); r.act(p[0], 'luk'); r.act(p[0], 'videre'); assert.equal(r.fase, 'slut'); r.act(p[0], 'lobby'); assert.equal(r.fase, 'lobby');
+}
+assert(naer('hist hvor vejen slaar en bugt', 'Hist, hvor vejen slår en bugt') && naer('spiderman', 'Spider-Man') && naer('played a live', 'Played-A-Live (The Bongo Song)') && naer('elefanten', 'Elefant') && naer('dont stop me now', 'Don’t Stop Me Now') && !naer('', 'APT.') && !naer('25 minutes', '35 Minutes') && !naer('løve', 'Tiger') && !naer('...', 'APT.'));
+{ // gæt: ledetråde på tid, og svaret er skjult, til man har gættet det
+  const [r, p] = nyt('gaet-en-sang', 3); r.act(p[0], 'start'); const d = r.d;
+  assert.equal(r.vis(p[1]).d.raad.length, 1); assert.equal(r.vis(p[1]).d.ord, undefined); assert.equal(r.vis(p[1]).d.rest, 20);
+  r.act(p[0], 'gaet', 'xyzzy'); assert.equal(r.vis(p[0]).d.forkert, 'xyzzy'); assert.equal(r.vis(p[1]).d.forkert, undefined);
+  r.act(p[0], 'gaet', d.ord); assert.equal(r.vis(p[0]).d.ord, d.ord); assert.equal(r.vis(p[1]).d.ord, undefined); assert(r.vis(p[1]).spillere[0].klar);
+  r.act(p[1], 'over'); assert.equal(d.nr, 0); r.act(p[2], 'over'); assert.equal(d.nr, 1); t += 20000; assert(r.tik()); assert.equal(d.nr, 2);
+  r.act(p[1], 'gaet', d.ord.toLowerCase()); assert.equal(r.fase, 'raad'); r.online(p[2], false); for (let i = 0; i < 90 && r.fase === 'raad'; i++) { t += 1000; r.tik(); }
+  assert.equal(r.fase, 'resultat'); assert.deepEqual(p.map(q => q.point), [5, 3, 0]);
+}
+{ // krypteret: 2 point uden hint, 1 med
+  const [r, p] = nyt('krypteret', 2); r.act(p[0], 'start'); const d = r.d; r.act(p[0], 'gaet', d.ord); r.act(p[1], 'over'); assert.equal(r.vis(p[1]).d.raad.length, 2);
+  r.act(p[1], 'gaet', d.ord); assert.equal(r.fase, 'resultat'); assert.deepEqual(p.map(q => q.point), [2, 1]); r.act(p[0], 'videre'); r.fjern(p[1]); assert.equal(r.fase, 'slut');
+}
+{ // forbudte ord: kun den, der forklarer, og vagten ser kortet
+  const [r, p] = nyt('forbudte-ord', 4); r.act(p[0], 'start'); const { tegner, vagt } = r.d; assert(vagt && vagt !== tegner); const T = p.find(q => q.id === tegner), W = p.find(q => q.id === vagt), G = p.filter(q => q !== T && q !== W);
+  r.act(G[0], 'begynd'); assert.equal(r.fase, 'klar'); r.act(T, 'begynd'); assert.equal(r.vis(T).d.forbud.length, 5); assert.equal(r.vis(W).d.ord, r.vis(T).d.ord); assert.equal(r.vis(G[0]).d.ord, undefined);
+  const tryk = (q, a, v) => { t += 500; r.act(q, a, v); };
+  tryk(T, 'ram', G[0].id); r.act(T, 'ram', G[0].id); assert.equal(r.d.tag.length, 1, 'dobbelttryk'); tryk(T, 'ram', W.id); tryk(G[0], 'ram', G[0].id); tryk(G[0], 'fejl'); assert.equal(r.d.tag.length, 1);
+  const foer = r.vis(T).d.ord; tryk(T, 'over'); tryk(T, 'fortryd'); assert.equal(r.vis(T).d.ord, foer); tryk(T, 'ram', G[1].id); tryk(W, 'fejl');
+  const tredje = nyt('forbudte-ord', 2); assert.throws(() => tredje[0].act(tredje[1][0], 'start'));
+  r.fjern(W); assert(r.d.vagt && r.d.vagt !== tegner); t += 61000; assert(r.tik()); assert.equal(T.point, 1); assert.equal(G[0].point + G[1].point, 2);
+  r.act(r.vaerten(), 'videre'); assert.notEqual(r.d.tegner, tegner);
+}
+{ // mimeleg: kun den, der mimer, ser ordet
+  const [r, p] = nyt('mimeleg', 2); r.act(p[0], 'start'); const T = p.find(q => q.id === r.d.tegner), A = p.find(q => q !== T); r.act(T, 'begynd'); assert(r.vis(T).d.ord); assert.equal(r.vis(A).d.ord, undefined); assert.equal(r.d.vagt, null);
+  t += 500; r.act(T, 'fejl'); assert.equal(r.d.tag.length, 0); r.act(T, 'ram', A.id); r.act(p[0], 'luk'); assert.deepEqual(p.map(q => q.point), [1, 1]);
+}
+{ // en gammel app kan ikke komme ind i de nye spil
+  const r = new Rum('ABCD', 'spionen'), a = r.tilfoej('A'), b = r.tilfoej('B', 1); r.act(a, 'spil', 'mimeleg'); assert.throws(() => r.act(a, 'start'), /nyeste/); r.fjern(b); const c = r.tilfoej('C'); r.act(a, 'start'); assert(r.igang()); assert.throws(() => r.tilfoej('D', 1), /nyeste/); assert(c);
+  const q = new Rum('ABCE', 'spionen'); assert.equal(q.vis(q.tilfoej('A', 1)).spillene.length, 5);
 }
 for (const s of SPILLENE) { const [r, p] = nyt(s, 5); assert.throws(() => { const [q, w] = nyt(s, 1); q.act(w[0], 'start'); }); for (const a of ['stem', 'gaet', 'godkend', 'videre', 'luk', '__proto__']) r.act(p[0], a, '__proto__'); r.act(p[0], 'kat', 'toString'); r.act(p[0], 'start'); assert(r.igang()); }
 console.log('Alle regler virker');
