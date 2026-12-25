@@ -1,7 +1,7 @@
 // Appens skal: forside, navigation (hash), lagring og dialoger. Spillene ligger i js/games/.
 //
 // Et spil registreres med:
-//   App.register({ id, navn, beskrivelse, fakta, tema (css-klasse eller funktion af s), forside(), igang(s), start(), vis(s), handlinger, opdater?(s), efter?(s) })
+//   App.register({ id, navn, beskrivelse, fakta, skjult (vises ikke på forsiden), tema (css-klasse eller funktion af s), forside(), igang(s), start(), vis(s), handlinger, opdater?(s), efter?(s) })
 //   start() -> ny tilstand (ren JSON), vis(s) -> HTML, handlinger[navn](s, værdi, element) ændrer s.
 //   Knapper bruger data-do="navn" og evt. data-v="værdi".
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -26,6 +26,9 @@ const App = {
       let saved = d && d.state;
       if (!saved) try { saved = JSON.parse(localStorage.getItem(this.KEY)); } catch {}
       this.state = saved || {};
+      // Et delt link ser sådan ud: …/?kode=ABCD
+      const kode = new URLSearchParams(location.search).get('kode');
+      if (kode) { this.linkkode = kode.slice(0, 4).toUpperCase(); history.replaceState(null, '', location.pathname + '#sammen'); }
       this.render();
     };
     addEventListener('hashchange', () => { this.render(); scrollTo(0, 0); });
@@ -91,7 +94,9 @@ const App = {
 
   home() {
     return `<div class="side forside"><h1>Kortspil</h1>
-      <div class="spilliste">${this.games.map(g => {
+      <button class="flere" id="flere" data-do="spil" data-v="sammen"><svg viewBox="0 0 60 48" aria-hidden="true"><g stroke="#12351a" stroke-width="3"><rect x="4" y="12" width="20" height="33" rx="4" fill="#7cd6ff" transform="rotate(-10 14 28)"/><rect x="36" y="12" width="20" height="33" rx="4" fill="#ff9cc6" transform="rotate(10 46 28)"/><rect x="19" y="4" width="22" height="38" rx="4" fill="#fff"/></g><path d="M25 17l5 5 6-9" fill="none" stroke="#2f9a26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><b>Spil på flere telefoner</b>${esc(this.games.find(g => g.skjult)?.igang(this.state.sammen) || "Del en kode, og vær med på hver jeres telefon")}</span></button>
+      <div class="spilliste">${this.games.filter(g => !g.skjult).map(g => {
         const s = this.state[g.id], igang = s && g.igang(s);
         return `<section class="valg"><button class="bunke ${String(g.tema).split("farvespil ")[1] || ""}" data-do="spil" data-v="${g.id}" aria-label="Åbn ${esc(g.navn)}">${g.forside()}</button>
           <h2>${esc(g.navn)}</h2><p>${esc(g.beskrivelse)}</p><p class="fakta">${esc(igang || g.fakta)}</p>

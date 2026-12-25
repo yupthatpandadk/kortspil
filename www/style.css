@@ -349,3 +349,83 @@ body.farvespil{background:var(--bag);color:var(--paa)}
 .farvebunke text{font-family:var(--display);font-weight:800;fill:#4a0f35}
 .bunke:has(.farvebunke)::before,.bunke:has(.farvebunke)::after{box-shadow:inset 0 0 0 200px var(--felt2),0 6px 0 #0003}
 @media(max-height:620px){.tegneside{gap:8px}.tegneside .knap{min-height:46px}.tegneside .palet button{height:38px}.hemmelig{padding:18px 16px;min-height:200px}.forbudkort h1{padding:10px 12px 8px}.forbudkort p{padding-top:6px}.forbudkort li{padding:1px 0;font-size:20px}.knap.stor{min-height:60px}}
+
+/* Spil på flere telefoner */
+.online{--bag:#0f6b5c;--paa:#fff;--ink:#0b2e29;--lys2:#def3ee;--kant:#86b5ab;--knap:#ffd84a;--knapt:#0b2e29;--knaps:#08443a;--frem:#ffd84a;--felt:#0a5246;--felt2:#17897a}
+.samme{--bag:#22b8a4;--paa:#0d2f2b;--ink:#0d2f2b;--lys2:#dff3f0;--kant:#8fb5af;--knap:#0d2f2b;--knapt:#fff;--knaps:#04716a;--frem:#ffd84a;--felt:#8adccf;--felt2:#5fcdbc}
+.flere{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:22px;background:#fff;text-align:left;box-shadow:0 6px 0 #d99a00}
+.flere:active{transform:translateY(4px);box-shadow:0 2px 0 #d99a00}
+.flere svg{flex:none;width:64px}
+.flere b{display:block;font:800 21px/1.15 var(--display)}
+.flere span{font-size:16px;line-height:1.3}
+p.fejl{padding:10px 14px;border-radius:14px;background:#ffe0dc;color:#8a1016;font-weight:800;text-align:center}
+.igen{display:grid;gap:10px;text-align:center}
+.farvespil .panel .knap.hvid{background:var(--lys2);box-shadow:0 5px 0 var(--kant)}
+.farvespil .panel .knap{box-shadow:0 5px 0 var(--kant)}
+.kodelinje,.svarlinje{display:flex;gap:10px;align-items:stretch}
+.kodelinje .knap,.svarlinje .knap{width:auto;flex:none;min-height:52px}
+.kodelinje input{height:52px;font:800 26px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;text-align:center}
+.svarlinje input{height:52px;font-size:19px}
+.spilvalg{display:grid;gap:8px}
+.spilvalg button{min-height:52px;padding:8px 16px;border:0;border-radius:16px;background:var(--bag);color:var(--paa);font:800 20px/1.15 var(--display);text-align:left}
+.kodekort{padding:18px;border-radius:26px;background:#fff;color:var(--ink);text-align:center;display:grid;justify-items:center;gap:8px;box-shadow:0 8px 0 #0002}
+.kodekort h1{font-size:72px;letter-spacing:.12em;margin-right:-.12em;line-height:1}
+.kodekort .qr{width:min(46vw,190px)}.kodekort svg{display:block;width:100%}
+.kodekort b{overflow-wrap:anywhere}
+.farvespil .kodekort .knap.hvid{background:var(--lys2);box-shadow:0 5px 0 var(--kant)}
+.deltagere{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.deltagere li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:2px 4px 2px 14px;border-radius:14px;background:var(--lys2);font-weight:800;overflow-wrap:anywhere}
+.deltagere .vaek,.klarliste .vaek{opacity:.55}
+.net{padding:8px;border-radius:12px;background:#ffe08a;color:#3b2500;font-weight:800;text-align:center}
+#net:empty{display:none}
+.hemmelig.lille{flex:none;min-height:0;padding:22px 20px}
+.hemmelig.lille h1{font-size:min(9vw,38px)}
+.spg{text-align:center;font-size:32px}
+.klarliste{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.klarliste li{padding:4px 12px;border-radius:14px;background:color-mix(in srgb,var(--paa) 16%,transparent);font-size:15px;font-weight:700}
+.klarliste .ja{background:#fff;color:var(--ink);font-weight:800}.klarliste .ja::before{content:"✓ "}
+.rundeslut{display:grid;justify-items:center;gap:8px;text-align:center}
+.rundeslut h2{font-size:30px;overflow-wrap:anywhere}
+.rundeslut .plus{width:84px;height:84px;font-size:42px;color:var(--ink)}
+.stemmer{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.stemmer li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px;border-radius:14px;background:var(--felt);line-height:1.3;overflow-wrap:anywhere}
+.stemmer .fler{background:#fff;color:var(--ink)}
+.stemmer li>b{font:800 24px/1 var(--display)}
+.ordvalg button{font-size:18px}
+.sf .knap{min-height:76px;font-size:24px;color:#fff}.sf .Sandt{background:#1f8a3a}.sf .Falsk{background:#c4242d}
+.farvespil .sf [aria-pressed=true]{outline:5px solid var(--paa);outline-offset:3px}
+.farvespil .sf .Sandt{background:#1c7d34;color:#fff;box-shadow:0 5px 0 #0f5421}.farvespil .sf .Falsk{background:#c4242d;color:#fff;box-shadow:0 5px 0 #85121a}
+.laerred.firkant{flex:none;aspect-ratio:1;width:min(100%,48vh);width:min(100%,48dvh);margin:0 auto;min-height:0}
+.sammenside .palet button{height:38px}.sammenside .par .knap{min-height:46px}
+.ditord{text-align:center;font-size:19px}
+.gaetliste{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.gaetliste li{border-radius:14px;background:#fff;color:var(--ink);padding:4px 12px;font-size:15px}
+.gaetliste button{min-height:40px;border:0;background:none;padding:0}
+.sammenside{gap:12px}
+
+/* Sejrsskammel */
+.skammel{list-style:none;margin:0;padding:8px 0 0;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:6px;overflow:hidden}
+.skammel li{display:grid;text-align:center;grid-row:1}
+.trin1{grid-column:2;--m:#ffd23f;--mk:#c99700}.trin2{grid-column:1;--m:#dfe5ec;--mk:#a3adb9}.trin3{grid-column:3;--m:#e8a66d;--mk:#b06f37}
+.folk{display:grid;justify-items:center;gap:4px;padding-bottom:8px}
+.folk span{font:800 19px/1.15 var(--display);overflow-wrap:anywhere}
+.trin1 .folk span{font-size:23px}
+.kongekrone{width:44px;margin-bottom:-6px;z-index:1}
+.medaljer{display:flex}
+.medaljer i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--m);border:4px solid #fff;box-shadow:0 3px 0 #0003;color:#2b1d00;font:800 25px/1 var(--display)}
+.medaljer i+i{margin-left:-20px}
+.trin1 .medaljer i{width:66px;height:66px;font-size:32px}
+.klods{display:grid;align-content:start;justify-items:center;padding-top:10px;border-radius:14px 14px 0 0;background:var(--m);border-top:7px solid #ffffffa6;box-shadow:inset 0 -10px 0 var(--mk);color:#2b1d00}
+.trin1 .klods{height:168px}.trin2 .klods{height:122px}.trin3 .klods{height:92px}
+.klods b{font:800 46px/1 var(--display)}.trin1 .klods b{font-size:64px}.trin3 .klods b{font-size:38px}
+body .skammel .klods small{font-size:15px;font-weight:800;color:#2b1d00}
+@keyframes op{from{transform:translateY(100%)}}
+@keyframes hop{0%{opacity:0;transform:translateY(-36px) scale(.7)}60%{opacity:1;transform:translateY(5px)}}
+@keyframes dump{0%{opacity:0;transform:translateY(-60px) rotate(-25deg)}70%{opacity:1;transform:translateY(3px)}}
+.trin3{--t:.1s}.trin2{--t:.6s}.trin1{--t:1.1s}
+.klods{animation:op .45s var(--t) cubic-bezier(.2,1.2,.4,1) both}
+.folk{animation:hop .45s calc(var(--t) + .3s) ease-out both}
+.kongekrone{animation:dump .5s 1.9s ease-out both}
+.stille *{animation:none}
+@media(prefers-reduced-motion:reduce){.skammel *{animation:none}}
+@media(max-height:620px){.trin1 .klods{height:138px}.trin2 .klods{height:102px}.trin3 .klods{height:80px}}

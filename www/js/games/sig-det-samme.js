@@ -15,7 +15,7 @@ const opsaetning = s => `<div class="side">${F.top('')}<h1 class="sammetitel">Si
     <fieldset><legend>Længde</legend>${F.segment('antal', [[5, 'Kort'], [10, 'Mellem'], [15, 'Lang']], s.antal)}
       <p class="hint">${s.antal} kort med ${PR} emner på hvert.</p></fieldset>
   </form>
-  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button></div></div>`;
+  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button>${F.flere()}</div></div>`;
 
 // Hvem fik point for emne nr. n
 const hvem = (s, n) => s.log[n].p.map(i => esc(F.navn(s, i)));

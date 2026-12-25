@@ -3,6 +3,8 @@
 // ark (åben dialog) og evt. trin (hvor mange linjer i loggen der hører til ét kort).
 // Med s.hold er det hold og ikke enkelte spillere, der får point.
 const linjer = t => t.trim().split('\n').map(l => l.trim());
+// Spil, der også kan spilles med en telefon til hver, og deres farver.
+const FLERE = { spionen: 'spion', 'hvem-er-mest': 'mest', 'tegn-og-gaet': 'tegn', 'sandt-eller-falsk': 'sandt', 'sig-det-samme': 'samme' };
 const Faelles = {
   kald: s => s.hold ? 'Hold' : 'Spiller',
   navn: (s, i) => s.spillere[i].trim() || `${Faelles.kald(s)} ${i + 1}`,
@@ -75,23 +77,41 @@ const Faelles = {
       <tfoot><tr><th scope="row">I alt</th>${s.spillere.map((_, i) => `<td>${this.sum(s, i)}</td>`).join('')}</tr></tfoot></table></div>`;
   },
 
+  // Sejrsskammel med første-, anden- og tredjepladsen og en liste over resten. l er sorteret med flest point først.
+  // Står flere lige, deler de trin.
+  podie(l) {
+    if (!l[0]?.n) return `<ol class="stilling">${l.map(p => `<li><span>${esc(p.navn)}</span><b>${p.n}</b></li>`).join('')}</ol>`;
+    const point = [...new Set(l.map(p => p.n))], stille = document.querySelector('.skammel') ? ' stille' : '';
+    const trin = point.slice(0, 3).map((n, k) => {
+      const hold = l.filter(p => p.n === n), vis = hold.slice(0, 3);
+      return `<li class="trin${k + 1}"><div class="folk">${k ? '' : '<svg class="kongekrone" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 23L1 6l10 7L20 2l9 11 10-7-2 17z" fill="#ffc21f" stroke="#3b2500" stroke-width="2.5" stroke-linejoin="round"/></svg>'}
+        <div class="medaljer" aria-hidden="true">${vis.map(p => `<i>${esc(p.navn.match(/^(?:Spiller|Hold) (\d+)$/)?.[1] || [...p.navn][0].toUpperCase())}</i>`).join('')}</div>
+        <span>${vis.map(p => esc(p.navn)).join('<br>')}${hold.length > 3 ? `<br>og ${hold.length - 3} til` : ''}</span></div>
+        <div class="klods"><b><span class="sr">Plads </span>${k + 1}</b><small>${n} point</small></div></li>`;
+    }).join('');
+    const rest = l.filter(p => point.indexOf(p.n) > 2);
+    return `<ol class="skammel${stille}">${trin}</ol>${rest.length ? `<ol class="stilling">${rest.map(p => `<li><span>${point.indexOf(p.n) + 1}. ${esc(p.navn)}</span><b>${p.n}</b><i style="width:${p.n / l[0].n * 100}%"></i></li>`).join('')}</ol>` : ''}`;
+  },
+
   slut(s, ekstra = '') {
     const liste = s.spillere.map((_, i) => ({ i, n: this.sum(s, i) })).sort((a, b) => b.n - a.n), max = liste[0].n;
     const v = liste.filter(p => p.n === max).map(p => esc(this.navn(s, p.i)));
     return `<div class="side">${this.top('Spillet er slut')}
-      <div class="besked vinder"><h1>${!max ? 'Ingen fik point' : v.length > 1 ? `Uafgjort mellem ${v.slice(0, -1).join(', ')} og ${v.at(-1)}` : `${v[0]} vinder!`}</h1></div>
-      <ol class="stilling">${liste.map(p => `<li class="${max && p.n === max ? 'forrest' : ''}"><span>${esc(this.navn(s, p.i))}</span><b>${p.n}</b><i style="width:${max ? p.n / max * 100 : 0}%"></i></li>`).join('')}</ol>
+      <div class="besked vinder"><h1>${!max ? 'Ingen fik point' : v.length > 2 ? 'Uafgjort!' : v.length > 1 ? `Uafgjort mellem ${v.join(' og ')}` : `${v[0]} vinder!`}</h1></div>
+      ${this.podie(liste.map(p => ({ navn: this.navn(s, p.i), n: p.n })))}
       ${ekstra}<section class="panel"><h2>Pointkort</h2>${this.pointkort(s)}</section>
       <div class="bund"><button class="knap" id="igen" data-do="start">Spil igen</button><button class="link" id="aendr" data-do="opsaet">Skift spillere eller kort</button></div></div>`;
   },
 
   // Bunken på forsiden: titel og en lille tegning i et felt på 100 x 100.
   forside: (navn, tegning) => `<span class="farvebunke"><b>${navn}</b><svg viewBox="0 0 100 100" aria-hidden="true">${tegning}</svg></span>`,
+  // Link til at spille det samme spil på flere telefoner.
+  flere: () => Object.hasOwn(FLERE, App.game().id) ? '<button class="link" id="flere" data-do="flere">Spil på flere telefoner</button>' : '',
   // Hele opsætningen for et spil med "farvespil" som tema.
   opsaetning(s, { titel, min, maks, hvem = 'Hvem spiller?', alle, kat = 'Emner', foer = '', felter = '' }) {
     return `<div class="side">${this.top('')}<h1 class="farvetitel">${titel}</h1>
       <form class="panel">${foer}${this.spillere(s, min, hvem, maks)}${this.kategorier(s, alle, kat)}${felter}</form>
-      <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button></div></div>`;
+      <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button>${this.flere()}</div></div>`;
   },
   felt(titel, navn, valg, nu, hint) { return `<fieldset><legend>${titel}</legend>${this.segment(navn, valg, nu)}${hint ? `<p class="hint">${hint}</p>` : ''}</fieldset>`; },
 
@@ -131,6 +151,7 @@ const Faelles = {
   },
 
   handlinger: {
+    flere(s) { (App.state.sammen ??= App.games.find(g => g.id === 'sammen').start()).spil = App.game().id; location.hash = 'sammen'; },
     navn(s, v, el) { s.spillere[el.dataset.i] = v; },
     tilfoej(s) { s.spillere.push(''); setTimeout(() => document.getElementById(`spiller-${s.spillere.length - 1}`)?.focus()); },
     fjern(s, v) { s.spillere.splice(v, 1); },
