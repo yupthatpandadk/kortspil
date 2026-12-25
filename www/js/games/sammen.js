@@ -33,25 +33,32 @@ const klarliste = () => `<ul class="klarliste" id="klarliste" data-del="klar" ar
 const tving = () => V.vaert ? knap('luk-runde', 'luk', 'Gå videre uden at vente', undefined, 'link') : '';
 const runde = () => ['forbudte-ord', 'mimeleg'].includes(V.spil) ? `Tur ${V.runde} af ${V.runder}` : V.spil === 'tegn-og-gaet' ? `Tegning ${V.runde} af ${V.runder}` : V.spil === 'spionen' ? `Runde ${V.runde} af ${V.runder}` : `Kort ${V.runde} af ${V.runder}`;
 
+const holdnavn = h => `Hold ${h + 1}`;
+const paaHold = h => V.spillere.filter(p => p.hold === h);
+// Alle kan flytte sig selv, og værten kan flytte alle.
+const holdliste = () => Array.from({ length: V.hold.n }, (_, h) => `<h3 class="holdtitel">${holdnavn(h)}</h3><ul class="deltagere">${paaHold(h).map(deltager).join('') || '<li class="vaek">Ingen endnu</li>'}</ul>`).join('');
+const deltager = p => `<li class="${p.online ? '' : 'vaek'}"><span>${esc(p.navn)}${p.id === V.dig ? ' (dig)' : ''}${p.online ? '' : ' er væk'}</span><span class="valg">${V.hold && (V.vaert || p.id === V.dig) ? `<button class="flyt" id="flyt-${p.id}" data-do="gor" data-a="flyt" data-v="${p.id}" aria-label="Flyt ${esc(p.navn)} til et andet hold">Skift hold</button>` : ''}${V.vaert && p.id !== V.dig ? `<button class="rund" id="smid-${p.id}" data-do="gor" data-a="smid" data-v="${p.id}" aria-label="Tag ${esc(p.navn)} ud">${ikon('luk')}</button>` : ''}</span></li>`;
+
 const lobby = () => {
   const min = V.min - V.spillere.length;
   return `<div class="side">${top('')}
     <section class="kodekort"><p>${V.vaert ? 'Vis koden til de andre' : 'Du er med i spil'}</p><h1 aria-label="Kode ${V.kode.split('').join(' ')}">${V.kode}</h1>
       <div class="qr">${qr(link())}</div><p>Skan den, eller skriv koden i appen</p>
       <button class="knap hvid" id="del" data-do="del">${kortVist ? 'Linket er kopieret' : 'Send link'}</button></section>
-    <section class="panel"><fieldset><legend>${F.ental(V.spillere.length, 'spiller', 'spillere')}</legend><ul class="deltagere">${V.spillere.map(p => `<li class="${p.online ? '' : 'vaek'}"><span>${esc(p.navn)}${p.id === V.dig ? ' (dig)' : ''}${p.online ? '' : ' er væk'}</span>${V.vaert && p.id !== V.dig ? `<button class="rund" id="smid-${p.id}" data-do="gor" data-a="smid" data-v="${p.id}" aria-label="Tag ${esc(p.navn)} ud">${ikon('luk')}</button>` : ''}</li>`).join('')}</ul></fieldset>
+    <section class="panel"><fieldset><legend>${F.ental(V.spillere.length, 'spiller', 'spillere')}</legend>${V.hold ? holdliste() : `<ul class="deltagere">${V.spillere.map(deltager).join('')}</ul>`}</fieldset>
     ${V.vaert ? `<fieldset><legend>Spil</legend><div class="chips">${V.spillene.map(([k, n]) => `<button type="button" id="spil-${k}" data-do="gor" data-a="spil" data-v="${k}" aria-pressed="${k === V.spil}">${esc(n)}</button>`).join('')}</div></fieldset>
+      ${V.holdvalg ? `<fieldset><legend>Hold</legend><div class="segment">${V.holdvalg.map(n => `<button type="button" id="hold-${n}" data-do="gor" data-a="hold" data-tal="${n}" aria-pressed="${n === (V.hold?.n || 0)}">${n ? `${n} hold` : 'Ingen'}</button>`).join('')}</div><p class="hint">${V.hold ? 'Kun dit eget hold gætter, og holdet får pointene.' : 'Alle spiller hver for sig.'}</p></fieldset>` : ''}
       <fieldset><legend>Emner</legend><div class="chips">${V.kat.map(([k, n, ja]) => `<button type="button" id="kat-${k}" data-do="gor" data-a="kat" data-v="${k}" aria-pressed="${ja}">${esc(n)}</button>`).join('')}</div></fieldset>
-      <fieldset><legend>${V.prSpiller ? (V.spil === 'tegn-og-gaet' ? 'Tegninger til hver' : 'Ture til hver') : V.spil === 'spionen' ? 'Runder' : 'Antal kort'}</legend><div class="segment">${V.antalvalg.map(n => `<button type="button" id="antal-${n}" data-do="gor" data-a="antal" data-tal="${n}" aria-pressed="${n === V.antal}">${n}</button>`).join('')}</div></fieldset>`
-      : `<p>I skal spille <b>${esc(V.navn)}</b>.</p>`}</section>
+      <fieldset><legend>${V.hold ? 'Ture til hvert hold' : V.prSpiller ? (V.spil === 'tegn-og-gaet' ? 'Tegninger til hver' : 'Ture til hver') : V.spil === 'spionen' ? 'Runder' : 'Antal kort'}</legend><div class="segment">${V.antalvalg.map(n => `<button type="button" id="antal-${n}" data-do="gor" data-a="antal" data-tal="${n}" aria-pressed="${n === V.antal}">${n}</button>`).join('')}</div></fieldset>`
+      : `<p>I skal spille <b>${esc(V.navn)}</b>${V.hold ? ` med ${V.hold.n} hold` : ''}.</p>`}</section>
     <div class="bund">${fejl ? `<p class="fejl" role="alert">${esc(fejl)}</p>` : ''}${!V.vaert ? `<p class="vaerdi">${esc(V.styrer)} starter spillet.</p>` : min > 0 ? `<button class="knap" id="start" disabled>Mangler ${F.ental(min, 'spiller', 'spillere')}</button>` : knap('start', 'start', `Start ${esc(V.navn)}`)}</div></div>`;
 };
 const qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; return `<svg viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="QR-kode med link til spillet" shape-rendering="crispEdges"><path d="M-3-3h${n + 6}v${n + 6}h-${n + 6}z" fill="#fff"/><path d="${d}" fill="#111"/></svg>`; };
 
 /* Resultatet af en runde: hvad skete der, og hvem fik point */
 const resultat = (titel, tekst) => {
-  const { ids, pt, hver } = V.pkt, mig = ids.includes(V.dig);
-  const faar = hver ? `<ul class="stemmer">${[...ids].sort((a, b) => hver[b] - hver[a]).map(i => `<li><span>${navn(i)}</span><b>+${hver[i]}</b></li>`).join('')}</ul>` : `<p class="vaerdi">${pt} point til ${ids.length === V.spillere.length ? 'alle' : navne(ids)}</p>`;
+  const { ids, pt, hver, hold } = V.pkt, mig = ids.includes(V.dig);
+  const faar = hold !== undefined ? `<p class="vaerdi">${holdnavn(hold)} får ${pt} point.</p>` : hver ? `<ul class="stemmer">${[...ids].sort((a, b) => hver[b] - hver[a]).map(i => `<li><span>${navn(i)}</span><b>+${hver[i]}</b></li>`).join('')}</ul>` : `<p class="vaerdi">${pt} point til ${ids.length === V.spillere.length ? 'alle' : navne(ids)}</p>`;
   return `<div class="rundeslut">${mig ? `<b class="plus">+${hver ? hver[V.dig] : pt}</b>` : ''}<h2>${titel}</h2>${tekst || ''}${ids.length ? faar : '<p class="vaerdi">Ingen får point.</p>'}</div>`;
 };
 const naeste = () => styrer('videre', 'videre', V.runde < V.runder ? 'Næste' : 'Se vinderen');
@@ -70,20 +77,22 @@ const raad = (d, vis, videre) => {
 };
 // Forbudte ord og Mimeleg: én har turen, og de andre råber.
 const tur = (d, o) => {
+  const h = V.hold, modstander = h && d.hold !== h.mit;
   const mig = d.tegner === V.dig, vagt = d.vagt === V.dig, n = navn(d.tegner), m = d.vagt ? navn(d.vagt) : '';
-  if (V.fase === 'klar') return mig ? [kort(`<p>Nu er det din tur til at</p><h1>${o.gør}</h1><p>${o.dig}</p>${m ? `<p>${m} holder øje med de forbudte ord.</p>` : ''}`), knap('begynd', 'begynd', `Start tiden <small>${d.sek} sekunder</small>`)]
-    : [kort(vagt ? `<p>Du er vagt for</p><h1>${n}</h1><p>Du kan se kortet. Tryk på “Forbudt ord”, hvis ${n} siger et af ordene. Du må ikke gætte med.</p>` : `<p>Gør dig klar til at gætte</p><h1>${n}</h1><p>skal ${o.gør}. ${o.dem}</p>`, 'lukket'), tving()];
-  const fundet = `<ul class="gaetliste" id="gaetliste" data-del="fundet">${d.tag.filter(t => t.r).slice(-14).reverse().map(t => `<li class="${t.r < 0 ? 'forkert' : ''}"><b>${esc(t.o)}</b> ${t.r < 0 ? 'forbudt ord' : navn(t.p)}</li>`).join('')}</ul>`;
+  if (V.fase === 'klar') return mig ? [kort(`<p>Nu er det din tur til at</p><h1>${o.gør}</h1><p>${h ? 'Få dit hold til at gætte ordet uden at sige de forbudte ord. Tryk på “Gættet”, når de har det.' : o.dig}</p>${m ? `<p>${m} holder øje med de forbudte ord.</p>` : ''}`), knap('begynd', 'begynd', `Start tiden <small>${d.sek} sekunder</small>`)]
+    : [kort(vagt ? `<p>Du er vagt for</p><h1>${n}</h1><p>Du kan se kortet. Tryk på “Forbudt ord”, hvis ${n} siger et af ordene. ${h ? 'Kun ' + holdnavn(d.hold) + ' gætter' : 'Du må ikke gætte med'}.</p>` : modstander ? `<p>Nu er det</p><h1>${holdnavn(d.hold)}</h1><p>${n} skal ${o.gør}. Du kan se kortet, men du må ikke sige noget. ${m} er vagt.</p>` : `<p>Gør dig klar til at gætte</p><h1>${n}</h1><p>skal ${o.gør}${h ? ' for dit hold' : ''}. ${o.dem}</p>`, 'lukket'), tving()];
+  const fundet = `<ul class="gaetliste" id="gaetliste" data-del="fundet">${d.tag.filter(t => t.r).slice(-14).reverse().map(t => `<li class="${t.r < 0 ? 'forkert' : ''}"><b>${esc(t.o)}</b> ${t.r < 0 ? 'forbudt ord' : t.p ? navn(t.p) : ''}</li>`).join('')}</ul>`;
   if (V.fase === 'tur') {
-    if (!mig && !vagt) return [`${ur()}${kort(`<p>Råb, hvad det er!</p><h1>${n}</h1><p>${o.nu}</p>`, 'lukket')}${fundet}`, tving()];
+    if (!mig && !vagt && !modstander) return [`${ur()}${kort(`<p>Råb, hvad det er!</p><h1>${n}</h1><p>${o.nu}</p>`, 'lukket')}${fundet}`, tving()];
     const k = d.forbud.length ? `<article class="forbudkort"><h1 style="--ord:${Math.max(...d.ord.split(/[ -]/).map(x => x.length))}">${esc(d.ord)}</h1><p>${mig ? 'Du' : n} må ikke sige</p><ul>${d.forbud.map(f => `<li>${esc(f)}</li>`).join('')}</ul></article>` : kort(`<p>${esc(d.emne)}</p><h1 class="${d.ord.length > 20 ? 'lang' : ''}">${esc(d.ord)}</h1>`);
     const fejl = knap('fejl', 'fejl', 'Forbudt ord', undefined, 'knap fejl');
     if (vagt) return [ur() + k, fejl];
-    return [ur() + k, `<p class="vaerdi">Hvem gættede det?</p><div class="gaettere hurtig">${V.spillere.filter(p => p.med && p.id !== V.dig && p.id !== d.vagt).map(p => `<button id="r-${p.id}" data-do="gor" data-a="ram" data-v="${p.id}">${esc(p.navn)}</button>`).join('')}</div>
+    if (!mig) return [`${ur()}${k}${fundet}`, `<p class="vaerdi">${holdnavn(d.hold)} gætter. ${m ? `${m} er vagt.` : ''}</p>${tving()}`];
+    return [ur() + k, `${h ? knap('ramt', 'ram', 'Gættet', undefined, 'knap stor') : `<p class="vaerdi">Hvem gættede det?</p><div class="gaettere hurtig">${V.spillere.filter(p => p.med && p.id !== V.dig && p.id !== d.vagt).map(p => `<button id="r-${p.id}" data-do="gor" data-a="ram" data-v="${p.id}">${esc(p.navn)}</button>`).join('')}</div>`}
       <div class="par">${knap('over', 'over', 'Spring over', undefined, 'knap hvid')}${d.forbud.length ? fejl : ''}</div>${d.tag.length ? knap('fortryd', 'fortryd', 'Fortryd det sidste', undefined, 'link') : ''}`];
   }
   const ramt = d.tag.filter(t => t.r > 0).length;
-  return [resultat(ramt ? `${F.ental(ramt, 'ord', 'ord')} gættet` : 'Ingen ord gættet') + (d.tag.length ? `<ul class="stemmer">${d.tag.map(t => `<li class="${t.r > 0 ? 'fler' : ''}"><span><b>${esc(t.o)}</b></span><span>${t.r > 0 ? navn(t.p) : t.r ? 'Forbudt ord' : 'Ikke gættet'}</span></li>`).join('')}</ul>` : ''), naeste()];
+  return [resultat(ramt ? `${F.ental(ramt, 'ord', 'ord')} gættet` : 'Ingen ord gættet') + (d.tag.length ? `<ul class="stemmer">${d.tag.map(t => `<li class="${t.r > 0 ? 'fler' : ''}"><span><b>${esc(t.o)}</b></span><span>${t.r > 0 ? (t.p ? navn(t.p) : 'Gættet') : t.r ? 'Forbudt ord' : 'Ikke gættet'}</span></li>`).join('')}</ul>` : ''), naeste()];
 };
 
 const SKAERM = {
@@ -130,13 +139,16 @@ const SKAERM = {
 const rest = () => Math.max(0, Math.ceil((slutter - Date.now()) / 1000));
 const ur = () => Ur.vis({ rest: rest(), tid: V.d.sek });
 
+// Det, der står på sejrsskamlen: spillerne eller holdene.
+const deltagere = () => (V.hold ? V.hold.point.map((point, h) => ({ navn: holdnavn(h), point })) : [...V.spillere]).sort((a, b) => b.point - a.point);
 const stilling = () => {
-  const l = [...V.spillere].sort((a, b) => b.point - a.point), max = l[0].point;
+  const l = deltagere(), max = l[0].point;
   return `<ol class="stilling">${l.map(p => `<li class="${max && p.point === max ? 'forrest' : ''}"><span>${esc(p.navn)}</span><b>${p.point}</b><i style="width:${max ? p.point / max * 100 : 0}%"></i></li>`).join('')}</ol>`;
 };
 const slut = () => {
-  const max = Math.max(...V.spillere.map(p => p.point)), v = V.spillere.filter(p => p.point === max).map(p => esc(p.navn));
-  return `<div class="side">${top('Spillet er slut')}<div class="besked vinder"><h1>${!max ? 'Ingen fik point' : v.length > 2 ? 'Uafgjort!' : v.length > 1 ? `Uafgjort mellem ${F.og(v)}` : `${v[0]} vinder!`}</h1></div>${F.podie([...V.spillere].sort((a, b) => b.point - a.point).map(p => ({ navn: p.navn, n: p.point })))}
+  const l = deltagere(), max = l[0].point, v = l.filter(p => p.point === max).map(p => esc(p.navn));
+  return `<div class="side">${top('Spillet er slut')}<div class="besked vinder"><h1>${!max ? 'Ingen fik point' : v.length > 2 ? 'Uafgjort!' : v.length > 1 ? `Uafgjort mellem ${F.og(v)}` : `${v[0]} vinder!`}</h1></div>${F.podie(l.map(p => ({ navn: p.navn, n: p.point })))}
+    ${V.hold ? `<ul class="stemmer holdfolk">${V.hold.point.map((_, h) => paaHold(h).length ? `<li><b>${holdnavn(h)}</b><span>${navne(paaHold(h).map(p => p.id))}</span></li>` : '').join('')}</ul>` : ''}
     <div class="bund">${V.vaert ? knap('igen', 'lobby', 'Spil igen, eller vælg et andet spil') : `<p class="vaerdi">${esc(V.styrer)} kan starte et nyt spil.</p>`}<button class="link" id="forlad" data-do="forlad">Forlad spillet</button></div></div>`;
 };
 const spil = () => {
@@ -150,7 +162,7 @@ const REGLER = {
   '': '<p>Én starter et spil og får en kode. De andre skriver koden eller skanner QR-koden, og så er I med på hver jeres telefon.</p><h3>Uden app</h3><p>Den, der ikke har appen, kan åbne linket i sin browser.</p><h3>Ryger forbindelsen?</h3><p>Appen forbinder selv igen, og du beholder dine point. De andre venter 20 sekunder på dig.</p>',
   'gaet-en-sang': '<p>Alle ser de samme ledetråde på deres telefon. Skriv dit gæt, så snart du har en idé. Du må prøve lige så tit, du vil.</p><h3>Point</h3><p>Du får 5 point på den første ledetråd og ét mindre for hver, der kommer. Alle, der gætter den, får point.</p><h3>Ledetråde</h3><p>Der kommer en ny hvert 20. sekund, eller når alle, der mangler, trykker på “Næste ledetråd”.</p><h3>Stavning</h3><p>Små slåfejl og manglende tegn gør ikke noget. Det i parentes behøver du ikke skrive.</p>',
   krypteret: '<p>Teksten er volapyk, men lyder som noget rigtigt, når man siger det højt. Skriv, hvad der egentlig står.</p><h3>Point</h3><p>2 point uden hint og 1 point med. Alle, der gætter det, får point.</p><h3>Hint</h3><p>Det kommer efter 40 sekunder, eller når alle, der mangler, beder om det.</p>',
-  'forbudte-ord': '<p>Én forklarer ordet uden at sige de fem forbudte ord, og de andre råber. Tryk på navnet på den, der gætter det, så kommer det næste.</p><h3>Vagten</h3><p>Én anden kan også se kortet og trykker på “Forbudt ord”, hvis der bliver sagt et. Vagten gætter ikke med. I skiftes til at være vagt.</p><h3>Point</h3><p>Den, der gætter, og den, der forklarer, får 1 point for hvert ord. Et forbudt ord koster den, der forklarer, 1 point, men man kan ikke få mindre end 0 i en tur.</p>',
+  'forbudte-ord': '<p>Én forklarer ordet uden at sige de fem forbudte ord, og de andre råber. Tryk på navnet på den, der gætter det, så kommer det næste.</p><h3>Vagten</h3><p>Én anden kan også se kortet og trykker på “Forbudt ord”, hvis der bliver sagt et. Vagten gætter ikke med. I skiftes til at være vagt.</p><h3>Point</h3><p>Den, der gætter, og den, der forklarer, får 1 point for hvert ord. Et forbudt ord koster den, der forklarer, 1 point, men man kan ikke få mindre end 0 i en tur.</p><h3>I hold</h3><p>Vælg hold, før I starter. Kun holdkammeraterne gætter, vagten er fra et andet hold, og holdet får pointene. Hvert hold skal være mindst to, og alle hold får lige mange ture.</p>',
   mimeleg: '<p>Ordet står kun på telefonen hos den, der mimer. Vis det med kroppen, og sig ikke en lyd. De andre råber, hvad de tror.</p><h3>Point</h3><p>Tryk på navnet på den, der gætter det. I får 1 point hver.</p><h3>Det må du ikke</h3><p>Du må ikke tale, forme ord med munden eller pege på ting i rummet.</p>',
   spionen: '<p>Alle ser det samme ord på deres telefon, undtagen spionen. Spørg hinanden på skift, og stem så på den, I tror er spionen.</p><h3>Point</h3><p>Slipper spionen væk, får spionen 2 point. Bliver spionen fundet, må spionen vælge mellem 12 ord. Er det rigtigt, får spionen 1 point. Ellers får alle andre 1 point.</p>',
   'hvem-er-mest': '<p>Vælg den, spørgsmålet passer bedst på. Du må gerne vælge dig selv. Ingen kan se, hvad du svarer, før alle er klar.</p><h3>Point</h3><p>Alle, der valgte den, som fik flest stemmer, får 1 point. Står det lige, får ingen point.</p>',
@@ -211,7 +223,7 @@ const forbind = async hilsen => {
   if (!adresse) await findServer();
   if (!adresse) { fejl = 'Appen har ingen server at forbinde til.'; App.render(); return; }
   // Når forbindelsen har været nede, går man ind igen med sin egen nøgle.
-  B.aabn(adresse, () => s.noegle && (V || hilsen.t === 'igen') ? { t: 'med', kode: s.kode, noegle: s.noegle, igen: true } : { ver: 2, ...hilsen });
+  B.aabn(adresse, () => s.noegle && (V || hilsen.t === 'igen') ? { t: 'med', kode: s.kode, noegle: s.noegle, igen: true } : { ver: 3, ...hilsen });
 };
 
 // Streger sendes samlet, så nettet kan følge med.

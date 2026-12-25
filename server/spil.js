@@ -74,16 +74,19 @@ const raadspil = ({ navn, kat, antal, sek, vaerdi, raad, note = () => '' }) => (
 
 // Ture på tid: én viser eller forklarer, og de andre råber. Den, der har turen, trykker på navnet på den, der gættede.
 // Med vagt: vagten kan også se kortet og melder forbudte ord.
-const turspil = ({ navn, kat, min, vagt }) => ({
-  navn, kat, min, antal: [1, 2, 3], prSpiller: true, sek: 60,
+// Med hold: kun holdet gætter, vagten er fra et andet hold, og holdet får pointene.
+const turspil = ({ navn, kat, min, vagt, hold }) => ({
+  navn, kat, min, hold, antal: [1, 2, 3], prSpiller: true, sek: 60,
   runde(r) {
-    const p = r.med().sort((a, b) => a.tegnet - b.tegnet)[0]; p.tegnet++;
-    r.d = { tegner: p.id, vagt: null, tag: [], sidst: 0 };
+    const h = r.hold ? r.naesteHold() : undefined;
+    const p = r.med().filter(p => !r.hold || p.hold === h).sort((a, b) => a.tegnet - b.tegnet)[0]; p.tegnet++;
+    if (r.hold) r.holdture[h]++;
+    r.d = { tegner: p.id, vagt: null, tag: [], sidst: 0, hold: h };
     if (vagt) this.nyVagt(r);
     r.fase = 'klar';
   },
   nyVagt(r) {
-    const l = r.med().filter(p => p.id !== r.d.tegner).sort((a, b) => (a.vagt || 0) - (b.vagt || 0)), p = l.length > 1 ? l[0] : null;
+    const l = r.med().filter(p => p.id !== r.d.tegner && (!r.hold || p.hold !== r.d.hold)).sort((a, b) => (a.vagt || 0) - (b.vagt || 0)), p = r.hold || l.length > 1 ? l[0] : null;
     if (p) p.vagt = (p.vagt || 0) + 1;
     r.d.vagt = p?.id ?? null;
   },
@@ -93,15 +96,16 @@ const turspil = ({ navn, kat, min, vagt }) => ({
     if (r.fase !== 'tur') return;
     if (a === 'fortryd' && tur && d.tag.length) { const t = d.tag.pop(); d.kort = t.kort; d.emne = t.emne; return; }
     if (nu.tid() - d.sidst < 400) return; // dobbelttryk
-    const gaetter = a === 'ram' && tur && v !== d.tegner && v !== d.vagt && r.med().some(q => q.id === v);
+    const gaetter = a === 'ram' && tur && (r.hold || v !== d.tegner && v !== d.vagt && r.med().some(q => q.id === v));
     if (!gaetter && !(a === 'over' && tur) && !(a === 'fejl' && vagt && (tur || p.id === d.vagt))) return;
-    d.tag.push({ kort: d.kort, emne: d.emne, r: gaetter ? 1 : a === 'fejl' ? -1 : 0, ...(gaetter && { p: v }) });
+    d.tag.push({ kort: d.kort, emne: d.emne, r: gaetter ? 1 : a === 'fejl' ? -1 : 0, ...(gaetter && !r.hold && { p: v }) });
     d.sidst = nu.tid(); [d.emne, d.kort] = this.nyt(r);
   },
   nyt(r) { const [k, o] = r.kort(); return [kat[k].navn, [].concat(o)]; },
   luk(r) {
     const d = r.d, hver = {};
     if (r.fase === 'tur') d.tag.push({ kort: d.kort, r: 0 });
+    if (r.hold) return r.givHold(d.hold, Math.max(0, d.tag.reduce((n, t) => n + t.r, 0)));
     for (const t of d.tag) if (t.p) hver[t.p] = (hver[t.p] || 0) + 1;
     hver[d.tegner] = Math.max(0, d.tag.reduce((n, t) => n + t.r, 0));
     r.fordel(hver);
@@ -111,8 +115,8 @@ const turspil = ({ navn, kat, min, vagt }) => ({
     if (p.id === r.d.tegner) this.luk(r); else if (p.id === r.d.vagt) this.nyVagt(r);
   },
   vis(r, p) {
-    const d = r.d, ser = r.fase === 'tur' && (p.id === d.tegner || p.id === d.vagt);
-    return { tegner: d.tegner, vagt: d.vagt, sek: this.sek, tag: d.tag.map(t => ({ o: t.kort[0], r: t.r, p: t.p })),
+    const d = r.d, ser = r.fase === 'tur' && (p.id === d.tegner || p.id === d.vagt || (r.hold > 0 && p.med && p.hold !== d.hold));
+    return { hold: d.hold, tegner: d.tegner, vagt: d.vagt, sek: this.sek, tag: d.tag.map(t => ({ o: t.kort[0], r: t.r, p: t.p })),
       ...(r.fase === 'tur' && { rest: r.rest() }), ...(ser && { emne: d.emne, ord: d.kort[0], forbud: d.kort.slice(1) }) };
   },
 });
@@ -213,10 +217,10 @@ const SPIL = {
   },
   'gaet-en-sang': raadspil({ navn: 'Gæt', kat: { ...KORT.GAET_KORT, ...KORT.SANG_KORT }, antal: [5, 10, 15], sek: 20, vaerdi: [5, 4, 3, 2, 1], raad: o => o.slice(1, 6) }),
   krypteret: raadspil({ navn: 'Krypteret', kat: KORT.KRYPT_KORT, antal: [5, 10, 20], sek: 40, vaerdi: [2, 1], raad: o => [o[1], o[2]], note: o => o[3] }),
-  'forbudte-ord': turspil({ navn: 'Forbudte ord', kat: KORT.FORBUD_KORT, min: 3, vagt: true }),
+  'forbudte-ord': turspil({ navn: 'Forbudte ord', kat: KORT.FORBUD_KORT, min: 3, vagt: true, hold: [0, 2, 3, 4] }),
   mimeleg: turspil({ navn: 'Mimeleg', kat: ord(['handling', 'dyr', 'job', 'ting', 'scene']), min: 2 }),
 };
-// Version 2.1 af appen og ældre kan kun de fem første.
+// Appen siger, hvor ny den er: 1 kan kun de fem første spil (til og med 2.1), 2 kan alle ni (2.2), og 3 kan også hold.
 const NYE = ['gaet-en-sang', 'krypteret', 'forbudte-ord', 'mimeleg'];
 export const SPILLENE = Object.keys(SPIL);
 
@@ -226,21 +230,37 @@ const rensNavn = n => String(n ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g,
 export class Rum {
   constructor(kode, spil) {
     this.kode = kode; this.spillere = []; this.brugt = nu.tid(); this.vaelgSpil(spil);
+    this.holdpoint = []; this.holdture = [];
     this.fase = 'lobby'; this.runde = 0; this.runder = 0; this.svar = {}; this.d = {}; this.set = new Set(); this.pkt = null;
   }
   get g() { return SPIL[this.spil]; }
   vaelgSpil(id) {
     if (!SPILLENE.includes(id)) throw FEJL('Det spil findes ikke.');
-    this.spil = id; this.kat = Object.keys(this.g.kat); this.antal = this.g.antal[this.g.prSpiller ? 0 : 1];
+    this.spil = id; this.kat = Object.keys(this.g.kat); this.hold = 0; this.antal = this.antalvalg()[this.g.prSpiller ? 0 : 1];
   }
+  krav() { return this.hold ? 3 : NYE.includes(this.spil) ? 2 : 1; }
 
-  tilfoej(navn, ver = 2) {
+  /* Hold */
+  antalvalg() { return this.hold ? [2, 3, 5] : this.g.antal; }
+  min() { return this.hold ? this.hold * 2 : this.g.min; }
+  paaHold(h) { return this.spillere.filter(p => p.hold === h); }
+  saetHold(n) {
+    this.hold = n; this.antal = n ? 3 : this.g.antal[0];
+    this.spillere.forEach((p, i) => { p.hold = n ? i % n : 0; });
+  }
+  mindsteHold() { return this.hold ? [...Array(this.hold).keys()].sort((a, b) => this.paaHold(a).length - this.paaHold(b).length)[0] : 0; }
+  // Et hold skal være mindst to for at have en tur, og der skal være mindst to hold.
+  klareHold() { const l = [...Array(this.hold).keys()].filter(h => this.paaHold(h).length > 1); return l.length > 1 ? l : []; }
+  naesteHold() { return this.klareHold().filter(h => this.holdture[h] < this.antal).sort((a, b) => this.holdture[a] - this.holdture[b])[0]; }
+  givHold(h, pt) { this.holdpoint[h] += pt; this.pkt = { ids: pt ? this.paaHold(h).map(p => p.id) : [], pt, hold: h }; this.fase = 'resultat'; }
+
+  tilfoej(navn, ver = 3) {
     navn = rensNavn(navn);
     if (!navn) throw FEJL('Skriv dit navn først.');
     if (this.spillere.length >= 10) throw FEJL('Der er ikke plads til flere i spillet.');
     if (this.spillere.some(p => p.navn.toLowerCase() === navn.toLowerCase())) throw FEJL(`Der er allerede en, der hedder ${navn}. Vælg et andet navn.`);
-    if (ver < 2 && NYE.includes(this.spil) && this.igang()) throw FEJL(`Du skal have den nyeste udgave af appen for at spille ${this.g.navn}.`);
-    const p = { ver, id: randomBytes(4).toString('hex'), noegle: randomBytes(16).toString('hex'), navn, point: 0, online: true, vaekSiden: 0, med: false, tegnet: 0 };
+    if (ver < this.krav() && this.igang()) throw FEJL(`Du skal have den nyeste udgave af appen for at spille ${this.g.navn}.`);
+    const p = { ver, hold: this.mindsteHold(), id: randomBytes(4).toString('hex'), noegle: randomBytes(16).toString('hex'), navn, point: 0, online: true, vaekSiden: 0, med: false, tegnet: 0 };
     this.spillere.push(p);
     return p;
   }
@@ -309,23 +329,29 @@ export class Rum {
     this.brugt = nu.tid();
     const g = this.g, vaert = this.vaert(p);
     if (this.fase === 'lobby') {
+      if (a === 'flyt' && this.hold) { const q = this.spillere.find(q => q.id === v); if (q && (vaert || q === p)) q.hold = (q.hold + 1) % this.hold; return; }
       if (!vaert) return;
       if (a === 'spil') this.vaelgSpil(v);
-      else if (a === 'antal' && g.antal.includes(v)) this.antal = v;
+      else if (a === 'antal' && this.antalvalg().includes(v)) this.antal = v;
+      else if (a === 'hold' && g.hold?.includes(v) && p.ver >= 3) this.saetHold(v);
       else if (a === 'kat' && Object.hasOwn(g.kat, v)) {
         if (!this.kat.includes(v)) this.kat.push(v); else if (this.kat.length > 1) this.kat = this.kat.filter(k => k !== v);
       } else if (a === 'smid') { const q = this.spillere.find(q => q.id === v && q !== p); if (q) { this.fjern(q); return { smidt: q }; } }
       else if (a === 'start') {
-        if (this.spillere.length < g.min) throw FEJL(`I skal være mindst ${g.min} for at spille ${g.navn}`);
-        const gamle = this.spillere.filter(q => q.ver < 2);
-        if (gamle.length && NYE.includes(this.spil)) throw FEJL(`${gamle.map(q => q.navn).join(' og ')} skal have den nyeste udgave af appen, før I kan spille ${g.navn}.`);
+        if (this.spillere.length < this.min()) throw FEJL(`I skal være mindst ${this.min()} for at spille ${g.navn}${this.hold ? ` med ${this.hold} hold` : ''}`);
+        if (this.hold && this.klareHold().length < this.hold) throw FEJL('Der skal være mindst to på hvert hold.');
+        const gamle = this.spillere.filter(q => q.ver < this.krav());
+        if (gamle.length) throw FEJL(`${gamle.map(q => q.navn).join(' og ')} skal have den nyeste udgave af appen, før I kan spille ${g.navn}${this.hold ? ' i hold' : ''}.`);
         for (const q of this.spillere) { q.point = 0; q.tegnet = 0; q.vagt = 0; }
-        this.runde = 1; this.runder = this.antal * (g.prSpiller ? this.spillere.length : 1); this.nyRunde();
+        this.runde = 1; this.runder = this.antal * (this.hold || (g.prSpiller ? this.spillere.length : 1));
+        this.holdpoint = Array(this.hold).fill(0); this.holdture = Array(this.hold).fill(0); this.nyRunde();
       }
       return;
     }
     if (a === 'lobby' && vaert) { this.fase = 'lobby'; return; }
     if (a === 'videre' && vaert && this.fase === 'resultat') {
+      // Er et hold blevet for lille, falder resten af dets ture væk.
+      if (this.hold) this.runder = this.runde + this.klareHold().reduce((n, h) => n + this.antal - this.holdture[h], 0);
       if (this.runde >= this.runder || this.spillere.length < 2) this.fase = 'slut'; else { this.runde++; this.nyRunde(); }
       return;
     }
@@ -357,10 +383,10 @@ export class Rum {
   vis(p) {
     const g = this.g, v = {
       t: 'vis', kode: this.kode, spil: this.spil, navn: g.navn, fase: this.fase, runde: this.runde, runder: this.runder,
-      dig: p.id, med: p.med, vaert: this.vaert(p), styrer: this.vaerten().navn, min: g.min,
-      spillere: this.spillere.map(q => ({ id: q.id, navn: q.navn, point: q.point, online: q.online, med: q.med, klar: (this.fase === 'svar' && q.id in this.svar) || (this.fase === 'raad' && q.id in this.d.loest) })),
+      dig: p.id, med: p.med, vaert: this.vaert(p), styrer: this.vaerten().navn, min: this.min(), ...(this.hold && { hold: { n: this.hold, mit: p.hold, point: this.holdpoint } }),
+      spillere: this.spillere.map(q => ({ id: q.id, navn: q.navn, point: q.point, hold: q.hold, online: q.online, med: q.med, klar: (this.fase === 'svar' && q.id in this.svar) || (this.fase === 'raad' && q.id in this.d.loest) })),
     };
-    if (this.fase === 'lobby') Object.assign(v, { kat: Object.entries(g.kat).map(([k, x]) => [k, x.navn, this.kat.includes(k)]), antal: this.antal, antalvalg: g.antal, prSpiller: !!g.prSpiller, spillene: SPILLENE.filter(k => p.ver >= 2 || !NYE.includes(k)).map(k => [k, SPIL[k].navn]) });
+    if (this.fase === 'lobby') Object.assign(v, { kat: Object.entries(g.kat).map(([k, x]) => [k, x.navn, this.kat.includes(k)]), antal: this.antal, antalvalg: this.antalvalg(), ...(g.hold && { holdvalg: g.hold }), prSpiller: !!g.prSpiller, spillene: SPILLENE.filter(k => p.ver >= 2 || !NYE.includes(k)).map(k => [k, SPIL[k].navn]) });
     else if (this.fase !== 'slut') { v.d = g.vis(this, p); if (this.fase === 'svar') v.svar = this.svar[p.id]; if (this.fase === 'resultat') v.pkt = this.pkt; }
     return v;
   }

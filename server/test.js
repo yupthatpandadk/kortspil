@@ -73,6 +73,23 @@ assert(naer('hist hvor vejen slaar en bugt', 'Hist, hvor vejen slår en bugt') &
   r.fjern(W); assert(r.d.vagt && r.d.vagt !== tegner); t += 61000; assert(r.tik()); assert.equal(T.point, 1); assert.equal(G[0].point + G[1].point, 2);
   r.act(r.vaerten(), 'videre'); assert.notEqual(r.d.tegner, tegner);
 }
+{ // forbudte ord i hold
+  const [r, p] = nyt('forbudte-ord', 5); r.act(p[1], 'hold', 2); assert.equal(r.hold, 0); r.act(p[0], 'hold', 2); assert.deepEqual(p.map(q => q.hold), [0, 1, 0, 1, 0]);
+  r.act(p[1], 'flyt', p[2].id); assert.equal(p[2].hold, 0); r.act(p[1], 'flyt', p[1].id); assert.equal(p[1].hold, 0); assert.throws(() => r.act(p[0], 'start'), /to på hvert/); r.act(p[0], 'flyt', p[1].id);
+  r.act(p[0], 'antal', 1); r.act(p[0], 'antal', 2); r.act(p[0], 'start'); assert.equal(r.runder, 4);
+  const set = [];
+  for (let i = 0; i < 4; i++) {
+    const T = p.find(q => q.id === r.d.tegner), W = p.find(q => q.id === r.d.vagt), M = p.find(q => q.hold === T.hold && q !== T); set.push(T.hold); assert.notEqual(W.hold, T.hold);
+    r.act(T, 'begynd'); assert.equal(r.vis(M).d.ord, undefined); assert(p.filter(q => q.hold !== T.hold).every(q => r.vis(q).d.ord));
+    t += 500; r.act(M, 'ram'); assert.equal(r.d.tag.length, 0); r.act(T, 'ram'); t += 500; r.act(T, 'ram'); t += 500; r.act(W, 'fejl'); t += 61000; r.tik();
+    assert.equal(r.pkt.pt, 1); assert.equal(r.pkt.hold, T.hold); assert(r.pkt.ids.includes(M.id) && !r.pkt.ids.includes(W.id)); r.act(p[0], 'videre');
+  }
+  assert.deepEqual(set, [0, 1, 0, 1]); assert.equal(r.fase, 'slut'); assert.deepEqual(r.vis(p[0]).hold.point, [2, 2]); assert(p.every(q => q.point === 0));
+  r.act(p[0], 'lobby'); r.act(p[0], 'start'); const ny = r.tilfoej('Sen'); assert.equal(ny.hold, 1); assert.throws(() => r.tilfoej('Gammel', 2), /nyeste/);
+  r.fjern(ny); r.fjern(p[1]); r.act(r.vaerten(), 'luk'); r.act(r.vaerten(), 'videre'); assert.equal(r.fase, 'slut', 'kun ét hold tilbage');
+  const [q, w] = nyt('forbudte-ord', 7); q.act(w[0], 'hold', 3); q.act(w[0], 'start'); assert.equal(q.runder, 9); q.fjern(w.find(x => x.hold === 2)); q.act(q.vaerten(), 'luk'); q.act(q.vaerten(), 'videre'); assert.equal(q.runder, 6); for (let i = 0; i < 20 && q.fase !== 'slut'; i++) { if (q.fase === 'klar') assert.notEqual(q.d.hold, 2); q.act(q.vaerten(), 'luk'); q.act(q.vaerten(), 'videre'); } assert.equal(q.fase, 'slut'); assert.deepEqual(q.holdture, [3, 3, 0]);
+  q.act(q.vaerten(), 'lobby'); q.act(q.vaerten(), 'spil', 'mimeleg'); assert.equal(q.hold, 0); q.act(q.vaerten(), 'hold', 2); assert.equal(q.hold, 0);
+}
 { // mimeleg: kun den, der mimer, ser ordet
   const [r, p] = nyt('mimeleg', 2); r.act(p[0], 'start'); const T = p.find(q => q.id === r.d.tegner), A = p.find(q => q !== T); r.act(T, 'begynd'); assert(r.vis(T).d.ord); assert.equal(r.vis(A).d.ord, undefined); assert.equal(r.d.vagt, null);
   t += 500; r.act(T, 'fejl'); assert.equal(r.d.tag.length, 0); r.act(T, 'ram', A.id); r.act(p[0], 'luk'); assert.deepEqual(p.map(q => q.point), [1, 1]);
