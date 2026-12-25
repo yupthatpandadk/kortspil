@@ -13,11 +13,10 @@ const Forbindelse = {
     if (!r.ok) throw 0;
     return r.json();
   },
-  // 1: siden kommer selv fra serveren. 2: en adresse, man har skrevet. 3: adressen på GitHub.
-  async find(egen) {
+  // 1: siden kommer selv fra serveren. 2: adressen på GitHub.
+  async find() {
     const app = window.capacitorExports?.Capacitor.isNativePlatform();
     if (!app && /^https?:$/.test(location.protocol)) try { if ((await this.hent('/kortspil.json')).kortspil) return location.origin; } catch {}
-    if (egen) return egen;
     try { return this.rens(atob([...((await this.hent(this.ADRESSEFIL)).a || '')].reverse().join(''))); } catch { return null; } // null: kunne ikke spørge
   },
 

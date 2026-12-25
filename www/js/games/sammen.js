@@ -11,17 +11,15 @@ const link = () => `${adresse}/?kode=${V.kode}`;
 
 /* Før spillet */
 const ind = s => {
-  const mangler = adresse === '' || adresse === null;
+  const mangler = !soeger && (adresse === '' || adresse === null);
   return `<div class="side ark"><div class="baand">${F.top('')}<h1>Spil på flere telefoner</h1><svg class="motiv" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#0b2018" stroke-width="4"><rect x="8" y="30" width="32" height="54" rx="7" fill="#a9d3f0" transform="rotate(-10 24 57)"/><rect x="60" y="30" width="32" height="54" rx="7" fill="#f0b9cb" transform="rotate(10 76 57)"/><rect x="32" y="16" width="36" height="64" rx="7" fill="#fff"/></g><path d="M41 47l7 7 12-14" fill="none" stroke="#3b9a57" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div class="papir">
     ${fejl ? `<p class="fejl" role="alert">${esc(fejl)}</p>` : ''}${B.status === 'forbinder' || soeger ? '<p class="hint" role="status">Forbinder …</p>' : ''}
+    ${mangler ? '<section class="igen"><p>Der er ikke forbindelse lige nu. Tjek, om telefonen er på nettet.</p><button type="button" class="knap hvid" id="proevigen" data-do="proevigen">Prøv igen</button></section>' : ''}
     ${s.kode && s.noegle ? `<section class="igen"><p>I var i gang med spil <b>${esc(s.kode)}</b>.</p><button type="button" class="knap hvid" id="tilbageind" data-do="tilbageind">Gå tilbage til spillet</button></section>` : ''}
     <section><h2>Dit navn</h2><input id="ditnavn" data-input="ditnavn" value="${esc(s.navn)}" maxlength="14" autocomplete="off" enterkeyhint="done" aria-label="Dit navn" placeholder="Skriv dit navn"></section>
     <section><h2>Har du en kode?</h2><div class="kodelinje"><input id="kode" data-input="kode" value="${esc(s.skriv || '')}" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Kode på fire bogstaver" placeholder="ABCD"><button type="button" class="knap" id="deltag" data-do="deltag">Vær med</button></div></section>
-    <section><h2>Eller start et nyt spil</h2><div class="spilvalg">${Object.keys(FLERE).map(id => App.games.find(g => g.id === id)).map(g => `<button type="button" id="vaelg-${g.id}" data-do="opret" data-v="${g.id}">${spilikon(g.id)}<span>${esc(g.navn)}</span></button>`).join('')}</div></section>
-    ${mangler || s.adresse || s.visadr ? `<section><h2>Serverens adresse</h2>
-      <p class="hint">${adresse === '' ? 'Der er ikke sat en server op endnu.' : adresse === null ? 'Appen kunne ikke finde serveren. Tjek, om telefonen er på nettet, eller skriv adressen her.' : 'Lad feltet være tomt for at bruge den faste server.'}</p>
-      <input id="adresse" data-input="adresse" value="${esc(s.adresse || '')}" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" aria-label="Serverens adresse" placeholder="spil.eksempel.dk"></section>` : '<button class="link" id="visadr" data-do="visadr">Brug en anden server</button>'}</div></div>`;
+    <section><h2>Eller start et nyt spil</h2><div class="spilvalg">${Object.keys(FLERE).map(id => App.games.find(g => g.id === id)).map(g => `<button type="button" id="vaelg-${g.id}" data-do="opret" data-v="${g.id}">${spilikon(g.id)}<span>${esc(g.navn)}</span></button>`).join('')}</div></section></div></div>`;
 };
 const spilikon = id => { const g = App.games.find(g => g.id === id); return `<svg class="spilikon ${g.farve}" viewBox="-14 -14 128 128" aria-hidden="true">${g.motiv}</svg>`; };
 
@@ -213,12 +211,12 @@ B.modtag = m => {
   else if (m.t === 'slut') ud(m.tekst);
   else if (m.t === 'andet') { B.luk(); V = null; fejl = 'Du spiller nu videre i et andet vindue.'; if (paa()) App.render(); }
 };
-const findServer = async () => { soeger = true; const s = st(), egen = s.adresse; const a = await B.find(egen); soeger = false; if (egen === st().adresse) adresse = a; if (paa() && !V) App.render(); return adresse; };
+const findServer = async () => { soeger = true; adresse = await B.find(); soeger = false; if (paa() && !V) App.render(); return adresse; };
 const forbind = async hilsen => {
   const s = st(); fejl = null;
   if (!s.navn.trim() && hilsen.t !== 'igen') { fejl = 'Skriv dit navn først.'; App.render(); return; }
   if (!adresse) await findServer();
-  if (!adresse) { fejl = 'Appen har ingen server at forbinde til.'; App.render(); return; }
+  if (!adresse) { App.render(); scrollTo(0, 0); return; } // skærmen viser selv, at der ikke er forbindelse
   // Når forbindelsen har været nede, går man ind igen med sin egen nøgle.
   B.aabn(adresse, () => s.noegle && (V || hilsen.t === 'igen') ? { t: 'med', kode: s.kode, noegle: s.noegle, igen: true } : { ver: 3, ...hilsen });
 };
@@ -235,7 +233,7 @@ App.register({
   id: 'sammen', navn: 'Spil på flere telefoner', skjult: true,
   tema: () => V && !['lobby', 'slut'].includes(V.fase) ? FLERE[V.spil] : 'online',
   igang: s => s?.noegle && `Gå tilbage til spil ${s.kode}`,
-  start: () => ({ navn: F.kendte(1)[0], kode: '', noegle: '', skriv: '', adresse: '', farve: 0, ark: null }),
+  start: () => ({ navn: F.kendte(1)[0], kode: '', noegle: '', skriv: '', farve: 0, ark: null }),
   opdater(s) {
     if (App.linkkode) { s.skriv = App.linkkode; App.linkkode = null; }
     if (adresse === undefined && !soeger) { soeger = true; setTimeout(async () => { await findServer(); if (s.noegle && adresse && !V && !s.skriv) forbind({ t: 'igen' }); }); }
@@ -249,9 +247,8 @@ App.register({
   handlinger: {
     ark: F.handlinger.ark, luk: F.handlinger.luk,
     ditnavn(s, v) { s.navn = v; }, kode(s, v, el) { s.skriv = el.value = v.toUpperCase().replace(/[^A-Z]/g, ''); },
-    adresse(s, v) { s.adresse = B.rens(v); adresse = s.adresse || undefined; }, // tomt felt: find den faste server igen
+    proevigen() { fejl = null; findServer(); },
     kladde(s, v) { kladde = v; },
-    visadr(s) { s.visadr = true; },
     deltag(s) { if (s.skriv.length !== 4) { fejl = 'Koden er på fire bogstaver.'; return; } s.noegle = ''; forbind({ t: 'med', kode: s.skriv, navn: s.navn }); },
     opret(s, v) { s.noegle = ''; forbind({ t: 'opret', spil: v, navn: s.navn }); },
     tilbageind() { forbind({ t: 'igen' }); },
