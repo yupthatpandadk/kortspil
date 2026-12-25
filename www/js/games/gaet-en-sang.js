@@ -58,9 +58,8 @@ const spil = s => {
   </article>
   ${r ? F.resultat(s, r)
     : `<div class="styring">${s.traad < 4 ? `<button class="knap hvid" id="naeste" data-do="traad">Næste ledetråd</button>` : ''}
-      <h2>Hvem gættede den? <span>${pt} point</span></h2>
-      ${F.gaettere(s, laeserNr(s))}
-      <div class="smaa"><button class="link" id="ingen" data-do="point" data-v="-1">Ingen gættede den</button>${rest ? '<button class="link" id="skift" data-do="skift">Skift kort</button>' : ''}</div></div>`}</div>`;
+      ${F.hvem(s, pt)}
+      <div class="smaa">${rest ? '<button class="link" id="skift" data-do="skift">Skift kort</button>' : ''}</div></div>`}</div>${F.popup(s, { point: pt, svar: vis && k[0], undtagen: laeserNr(s) })}`;
 };
 
 const REGLER = `<p>Gæt sangen med så få ledetråde som muligt. Jo hurtigere du gætter, jo flere point får du.</p>
@@ -97,7 +96,7 @@ App.register({
       if (!ny) return;
       s.bunke[s.i] = ny; s.traad = 0; s.kig = false; this.vend(s);
     },
-    videre(s) { if (++s.i < s.bunke.length) nytKort(s); else s.skaerm = 'slut'; scrollTo(0, 0); },
+    videre(s) { s.ark = null; if (++s.i < s.bunke.length) nytKort(s); else s.skaerm = 'slut'; scrollTo(0, 0); },
   },
 });
 }

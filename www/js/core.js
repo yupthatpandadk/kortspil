@@ -33,6 +33,10 @@ const App = {
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-do]');
       if (b) this.act(b.dataset.do, b.dataset.v, b);
+      else if (e.target.matches('dialog.pop')) { // tryk uden for popuppen
+        const r = e.target.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) this.act('luk');
+      }
     });
     // Tekstfelter gemmes uden at tegne skærmen om, så tastaturet bliver oppe.
     root.addEventListener('input', e => {
@@ -53,9 +57,14 @@ const App = {
   act(name, v, el) {
     if (name === 'hjem') { location.hash = ''; return; }
     if (name === 'spil') { location.hash = v; return; }
-    this.game().handlinger[name](this.now(), v, el);
-    this.save();
-    this.render();
+    const g = this.game(), pop = document.querySelector('dialog.pop');
+    const run = () => { this.lukker = false; g.handlinger[name](this.state[g.id], v, el); this.save(); this.render(); };
+    if (this.lukker) return; // popuppen er på vej ud; et ekstra tryk må ikke springe et kort over
+    if (pop && ['luk', 'videre'].includes(name)) {
+      this.lukker = true;
+      pop.classList.add('ud');
+      setTimeout(run, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+    } else run();
   },
 
   // Tilbage-knappen på Android. Giver false, når appen må lukke.
@@ -71,8 +80,10 @@ const App = {
     const root = document.getElementById('app'), focus = document.activeElement?.id, g = this.game();
     document.body.className = g ? g.tema : 'hjem';
     document.querySelector('meta[name=theme-color]').content = g ? g.farve : '#ffc62b';
+    const popFoer = !!root.querySelector('dialog.pop');
     root.innerHTML = g ? g.vis(this.now()) : this.home();
     const d = root.querySelector('dialog');
+    if (popFoer) d?.classList.add('aaben'); // den er allerede oppe og skal ikke glide ind igen
     if (d) { d.tabIndex = -1; d.showModal(); d.focus(); d.scrollTop = 0; d.addEventListener('cancel', e => { e.preventDefault(); this.act('luk'); }); }
     else if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
   },

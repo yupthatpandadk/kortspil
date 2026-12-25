@@ -162,3 +162,37 @@ body.kryptspil{--groen:#1b1b1b;background:#efefec;color:#1b1b1b}
 .loesning p{padding:0 26px}
 .loesning .haint{padding:12px 20px;background:#f7c600;font:800 20px/1.2 var(--display)}
 .loesning .lyd{color:#55554f;font-weight:700}
+
+/* Popup: hvem gættede den? */
+.knap small{font:800 17px/1 var(--display);color:inherit!important;opacity:.85;margin-left:6px;white-space:nowrap}
+dialog.pop{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:480px;max-height:85%;border-radius:30px 30px 0 0;padding:26px 20px calc(18px + var(--sikker-bund));text-align:center;overflow-x:hidden;color:var(--ink)}
+dialog.pop[open]{gap:12px;animation:popop .5s cubic-bezier(.2,1.25,.4,1) both}
+dialog.pop::backdrop{background:#0007;animation:frem .3s both}
+.kryptspil dialog.pop:not(.resultat){animation-delay:.35s}
+.kryptspil dialog.pop:not(.resultat)::backdrop{animation-delay:.35s}
+dialog.pop.aaben,dialog.pop.aaben::backdrop{animation:none}
+dialog.pop.ud{animation:popned .2s ease-in both}
+dialog.pop.ud::backdrop{animation:frem .2s reverse both}
+.pop h2{font-size:27px;padding:0 40px;overflow-wrap:anywhere}
+.pop .losning{font:800 20px/1.2 var(--display)}
+.pop .link{justify-self:center}
+.pop .lukpop{position:absolute;top:16px;right:16px;background:#ecece7}
+.pop .gaettere{margin-top:4px}
+.pop .gaettere button{min-height:60px;font-size:21px;animation:navnind .4s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(.25s + var(--n,0)*.06s)}
+.kryptspil .pop .gaettere button{animation-delay:calc(.6s + var(--n,0)*.06s)}
+.pop .gaettere :nth-child(2){--n:1}.pop .gaettere :nth-child(3){--n:2}.pop .gaettere :nth-child(4){--n:3}
+.pop .gaettere :nth-child(5){--n:4}.pop .gaettere :nth-child(6){--n:5}.pop .gaettere :nth-child(7){--n:6}.pop .gaettere :nth-child(8){--n:7}
+.pop.resultat{margin-top:0}
+.pop.resultat>.knap{margin-top:6px}
+.plus{justify-self:center;display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:var(--gul);font:800 58px/1 var(--display);animation:plus .6s cubic-bezier(.2,1.7,.4,1) both}
+.konfetti{position:absolute;z-index:-1;top:82px;left:50%}
+.konfetti i{position:absolute;width:11px;height:15px;margin:-7px;border-radius:3px;background:#ff7a1a;opacity:0;animation:konfetti .95s .12s ease-out;transform:rotate(calc(var(--k)*22.5deg)) translateY(-150px)}
+.konfetti i:nth-child(3n){background:#2f9a26}.konfetti i:nth-child(3n+1){background:#1b8fd6;border-radius:50%;height:11px}
+@keyframes popop{from{transform:translateY(105%)}}
+@keyframes popned{to{transform:translateY(105%)}}
+@keyframes frem{from{opacity:0}}
+@keyframes navnind{from{opacity:0;transform:scale(.6) translateY(24px)}}
+@keyframes plus{from{transform:scale(0) rotate(-40deg)}}
+@keyframes konfetti{0%{opacity:1;transform:rotate(calc(var(--k)*22.5deg)) translateY(-30px)}65%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--k)*22.5deg)) translateY(-165px) rotate(200deg)}}
+@media(prefers-reduced-motion:reduce){dialog.pop,dialog.pop::backdrop,.pop *{animation:none!important}}
+.konfetti i:nth-child(1){--k:0}.konfetti i:nth-child(2){--k:1}.konfetti i:nth-child(3){--k:2}.konfetti i:nth-child(4){--k:3}.konfetti i:nth-child(5){--k:4}.konfetti i:nth-child(6){--k:5}.konfetti i:nth-child(7){--k:6}.konfetti i:nth-child(8){--k:7}.konfetti i:nth-child(9){--k:8}.konfetti i:nth-child(10){--k:9}.konfetti i:nth-child(11){--k:10}.konfetti i:nth-child(12){--k:11}.konfetti i:nth-child(13){--k:12}.konfetti i:nth-child(14){--k:13}.konfetti i:nth-child(15){--k:14}.konfetti i:nth-child(16){--k:15}

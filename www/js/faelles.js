@@ -35,14 +35,24 @@ const Faelles = {
   kategorier: (s, alle, titel) => `<fieldset><legend>${titel}</legend><div class="chips">${Object.entries(alle).map(([k, v]) =>
     `<button type="button" id="kat-${k}" data-do="kat" data-v="${k}" aria-pressed="${s.kat.includes(k)}">${v.navn}</button>`).join('')}</div></fieldset>`,
 
-  gaettere(s, undtagen = -1) {
-    return `<div class="gaettere">${s.spillere.map((_, i) => i === undtagen ? '' : `<button id="point-${i}" data-do="point" data-v="${i}">${esc(this.navn(s, i))}</button>`).join('')}</div>`;
+  // Popup: først "Hvem gættede den?", derefter hvem der fik point. Åbnes med s.ark = 'gaet'.
+  popup(s, { point, svar, undtagen = -1 }) {
+    if (s.ark !== 'gaet') return '';
+    const r = s.log[s.i], losning = svar ? `<p class="losning">${esc(svar)}</p>` : '';
+    if (r) return `<dialog class="pop resultat" aria-labelledby="arktitel">
+      ${r.p < 0 ? '' : `<div class="konfetti" aria-hidden="true">${'<i></i>'.repeat(16)}</div><b class="plus">+${r.pt}</b>`}
+      ${this.udfald(s, r)}${losning}${this.videre(s)}</dialog>`;
+    return `<dialog class="pop" aria-labelledby="arktitel"><h2 id="arktitel">Hvem gættede den?</h2>${losning}<p class="vaerdi">${point} point</p>
+      <div class="gaettere">${s.spillere.map((_, i) => i === undtagen ? '' : `<button id="point-${i}" data-do="point" data-v="${i}">${esc(this.navn(s, i))}</button>`).join('')}</div>
+      <button class="link" id="ingen" data-do="point" data-v="-1">Ingen gættede den</button>
+      <button class="rund lukpop" id="luk" data-do="luk" aria-label="Luk">${ikon('luk')}</button></dialog>`;
   },
-  resultat(s, r) {
-    return `<div class="resultat"><h2>${r.p < 0 ? 'Ingen gættede den' : `${esc(this.navn(s, r.p))} får ${r.pt} point`}</h2>
-      <button class="knap" id="videre" data-do="videre">${s.i + 1 < s.bunke.length ? 'Næste kort' : 'Se vinderen'}</button>
-      <button class="link" id="fortryd" data-do="fortryd">Fortryd</button></div>`;
-  },
+  udfald(s, r) { return `<h2 id="arktitel">${r.p < 0 ? 'Ingen gættede den' : `${esc(this.navn(s, r.p))} får ${r.pt} point`}</h2>`; },
+  videre: s => `<button class="knap" id="videre" data-do="videre">${s.i + 1 < s.bunke.length ? 'Næste kort' : 'Se vinderen'}</button>
+      <button class="link" id="fortryd" data-do="fortryd">Fortryd</button>`,
+  // Samme resultat på selve skærmen, hvis popuppen er lukket.
+  resultat(s, r) { return s.ark === 'gaet' ? '' : `<div class="resultat">${this.udfald(s, r)}${this.videre(s)}</div>`; },
+  hvem: (s, point) => s.ark === 'gaet' ? '' : `<button class="knap" id="hvem" data-do="ark" data-v="gaet">Hvem gættede den? <small>${point} point</small></button>`,
 
   pointkort(s) {
     return `<div class="scroll"><table><thead><tr><th scope="col">Kort</th>${s.spillere.map((_, i) => `<th scope="col">${esc(this.navn(s, i))}</th>`).join('')}</tr></thead>
@@ -61,7 +71,7 @@ const Faelles = {
   },
 
   ark(s, regler) {
-    if (!s.ark) return '';
+    if (!s.ark || s.ark === 'gaet') return '';
     const a = {
       regler: ['Spilleregler', regler, 'Luk'],
       point: ['Pointkort', s.log.length ? this.pointkort(s) : '<p>Der er ingen point endnu. De kommer, når det første kort er spillet.</p>', 'Luk'],
@@ -79,7 +89,7 @@ const Faelles = {
       if (!s.kat.includes(v)) s.kat.push(v);
       else if (s.kat.length > 1) s.kat = s.kat.filter(k => k !== v);
     },
-    fortryd(s) { s.log.length = s.i; },
+    fortryd(s) { s.log.length = s.i; s.ark = 'gaet'; },
     opsaet(s) { s.skaerm = 'opsaetning'; s.ark = null; scrollTo(0, 0); },
     ark(s, v) { s.ark = v; },
     luk(s) { s.ark = null; },

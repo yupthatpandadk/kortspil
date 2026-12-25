@@ -29,8 +29,7 @@ const spil = s => {
         ${F.andet(s, pulje(s)) ? '<button class="link" id="skift" data-do="skift">Skift kort</button>' : ''}</div></div></div>`;
   return `<div class="side">${top}
     <article class="loesning${s.ny ? ' ny' : ''}"><span>Krypteret</span><h1>${esc(svar)}</h1><p class="haint">Hint: ${esc(hint)}</p><p>${esc(note)}</p><p class="lyd">“${esc(krypt)}”</p></article>
-    ${r ? F.resultat(s, r) : `<div class="styring"><h2>Hvem gættede den? <span>${point(s)} point</span></h2>${F.gaettere(s)}
-      <div class="smaa"><button class="link" id="ingen" data-do="point" data-v="-1">Ingen gættede den</button></div></div>`}</div>`;
+    ${r ? F.resultat(s, r) : F.hvem(s, point(s))}</div>${F.popup(s, { point: point(s), svar })}`;
 };
 
 const REGLER = `<p>Teksten på kortet er volapyk, men lyder som noget rigtigt, når man siger det højt. Find ud af, hvad der egentlig står.</p>
@@ -61,10 +60,10 @@ App.register({
     ...F.handlinger,
     start(s) { Object.assign(s, { bunke: F.traek(s, pulje(s), antalKort(s)), log: [], i: 0, ark: null }); nytKort(s); },
     hint(s) { s.hint = true; App.say(`Hint: ${kort(s.bunke[s.i])[2]}`); },
-    vis(s) { s.vist = true; vend(s); App.say(kort(s.bunke[s.i])[0]); },
+    vis(s) { s.vist = true; s.ark = 'gaet'; vend(s); App.say(kort(s.bunke[s.i])[0]); },
     point(s, v) { if (!s.log[s.i]) s.log[s.i] = { p: +v, pt: +v < 0 ? 0 : point(s) }; },
     skift(s) { const ny = F.andet(s, pulje(s)); if (ny) { s.bunke[s.i] = ny; nytKort(s); } },
-    videre(s) { if (++s.i < s.bunke.length) nytKort(s); else { s.skaerm = 'slut'; scrollTo(0, 0); } },
+    videre(s) { s.ark = null; if (++s.i < s.bunke.length) nytKort(s); else { s.skaerm = 'slut'; scrollTo(0, 0); } },
   },
 });
 }
