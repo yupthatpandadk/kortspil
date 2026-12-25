@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kortspil</string>
+    <string name="title_activity_main">Kortspil</string>
+    <string name="package_name">dk.kortspil.app</string>
+    <string name="custom_url_scheme">dk.kortspil.app</string>
+</resources>

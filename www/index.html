@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Kortspil</title>
+<meta name="claude:search" content="A Danish party card game app for the phone. The first game is Gæt en Sang: a reader reveals five clues about a song, and players score more points the fewer clues they need. Bright yellow start screen with a stack of green cards, then a green game table with a score card. Also: guess the song, music quiz, selskabsspil.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffc62b">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"></main>
+<p id="live" class="sr" role="status"></p>
+<script src="js/capacitor.js"></script>
+<script src="js/core.js"></script>
+<script src="js/games/gaet-en-sang-kort.js"></script>
+<script src="js/games/gaet-en-sang.js"></script>
+<!-- Nye spil: tilføj deres fil her og kald App.register({...}) i den. -->
+<script src="js/native.js"></script>
+<script>App.start();</script>
+</body>
+</html>
