@@ -34,9 +34,10 @@ const Faelles = {
   },
 
   // Bjælken øverst. Inde i et spil kan der stå en linje mere under titlen.
-  top: (titel, spil, under) => `<header class="top"><button class="rund" id="tilbage" data-do="${spil ? 'ark' : 'hjem'}" data-v="stop" aria-label="${spil ? 'Forlad spillet' : 'Tilbage til alle spil'}">${ikon(spil ? 'luk' : 'tilbage')}</button>
+  hvor: '', // hvor langt man er, fx 'kort 5 af 12'. Står på pauseskærmen.
+  top: (titel, spil, under) => (Faelles.hvor = (under || titel).toLowerCase().replace(/ /g, '\xa0'), `<header class="top"><button class="rund" id="tilbage" data-do="${spil ? 'ark' : 'hjem'}" data-v="stop" aria-label="${spil ? 'Forlad spillet' : 'Tilbage til alle spil'}">${ikon(spil ? 'luk' : 'tilbage')}</button>
     <p>${under ? `<b>${titel}</b>${under}` : titel}</p>${spil ? `<button class="rund" id="pointknap" data-do="ark" data-v="point" aria-label="Vis pointkort">${ikon('point')}</button>` : ''}
-    <button class="rund" id="reglerknap" data-do="ark" data-v="regler" aria-label="Spilleregler">${ikon('hjaelp')}</button></header>`,
+    <button class="rund" id="reglerknap" data-do="ark" data-v="regler" aria-label="Spilleregler">${ikon('hjaelp')}</button></header>`),
 
   segment: (navn, valg, nu, enhed) => `<div class="segment">${valg.map(([v, t]) =>
     `<button type="button" id="${navn}-${v}" data-do="${navn}" data-v="${v}" aria-pressed="${v == nu}"${enhed ? ` aria-label="${t} ${enhed}"` : ''}>${t}</button>`).join('')}</div>`,
@@ -177,12 +178,25 @@ const Faelles = {
   },
   vend(s) { s.ny = true; setTimeout(() => { s.ny = false; }); scrollTo(0, 0); },
 
+  // Pauseskærmen kommer op fra bunden, når man trykker på krydset. Kortene har spillets farver.
+  pause() {
+    const navn = App.game().navn, sted = navn.endsWith('?') ? `${navn} ${this.hvor[0].toUpperCase()}${this.hvor.slice(1)}` : `${navn}, ${this.hvor}`;
+    const raekke = (id, handling, v, tegning, navn, tekst) => `<button class="raekke" id="${id}" data-do="${handling}" data-v="${v}"><span class="felt"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true">${tegning}</svg></span><span><b>${navn}</b><small>${tekst}</small></span><svg class="ikon pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    return `<dialog class="pop bundark" aria-labelledby="arktitel"><div class="linje"><div><h2 id="arktitel">Pause</h2><p>${esc(sted)}</p></div>
+      <svg class="pausekort" viewBox="0 0 84 76" aria-hidden="true"><rect class="bag" x="14" y="12" width="42" height="56" rx="8" transform="rotate(-13 35 40)"/><rect class="bag" x="30" y="10" width="42" height="56" rx="8" transform="rotate(12 51 38)"/><rect class="for" x="21" y="8" width="44" height="60" rx="9"/><path d="M36.5 30.5v15M49.5 30.5v15"/></svg></div>
+      <button class="knap" id="luk" data-do="luk"><svg class="afspil" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Spil videre</button>
+      <div class="raekker">${raekke('pause', 'pause', '', '<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>', 'Gå til forsiden', 'Spillet er gemt til senere.')}${raekke('afslut', 'ark', 'stopnu', '<rect x="6" y="6" width="12" height="12" rx="2"/>', 'Stop spillet', 'Pointene bliver slettet.')}</div></dialog>`;
+  },
+  sikker: (titel, tekst, knapper) => `<dialog class="pop bundark" aria-labelledby="arktitel"><h2 id="arktitel">${titel}</h2><p>${tekst}</p><div class="valgene">${knapper}</div></dialog>`,
+
   ark(s, regler) {
     if (!s.ark || s.ark === 'gaet') return '';
+    if (s.ark === 'stop') return this.pause();
+    if (s.ark === 'stopnu') return this.sikker('Vil I stoppe spillet?', `I er nået til ${this.hvor}. Pointene bliver slettet, men jeres navne og emner bliver husket.`,
+      '<button class="knap fare" id="stopnu" data-do="opsaet">Stop spillet</button><button class="knap hvid" id="behold" data-do="ark" data-v="stop">Behold spillet</button>');
     const a = {
       regler: ['Spilleregler', regler, 'Luk'],
       point: ['Pointkort', s.log.length ? this.pointkort(s) : '<p>Der er ingen point endnu. De kommer, når det første kort er spillet.</p>', 'Luk'],
-      stop: ['Vil du holde pause?', `<p>Spillet bliver gemt på telefonen, så I kan fortsætte senere.</p><button class="knap" id="pause" data-do="pause">Hold pause</button><button class="link" id="afslut" data-do="opsaet">Stop spillet og start forfra</button>`, 'Spil videre'],
     }[s.ark];
     return `<dialog aria-labelledby="arktitel"><h2 id="arktitel">${a[0]}</h2>${a[1]}<button class="knap hvid" id="luk" data-do="luk">${a[2]}</button></dialog>`;
   },

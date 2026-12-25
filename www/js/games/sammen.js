@@ -168,8 +168,9 @@ const REGLER = {
 };
 const ark = s => {
   if (!s.ark) return '';
-  const a = { regler: ['Spilleregler', REGLER[V?.spil || ''], 'Luk'], point: ['Stilling', V ? stilling() : '', 'Luk'],
-    stop: ['Vil du forlade spillet?', '<p>De andre kan spille videre uden dig. Du kan også bare lukke appen og komme tilbage senere.</p><button class="knap" id="forlad" data-do="forlad">Forlad spillet</button>', 'Bliv i spillet'] }[s.ark];
+  if (s.ark === 'stop') return F.sikker('Vil du forlade spillet?', 'De andre kan spille videre uden dig. Du kan også bare lukke appen og komme tilbage senere.',
+    '<button class="knap fare" id="forlad" data-do="forlad">Forlad spillet</button><button class="knap hvid" id="luk" data-do="luk">Bliv i spillet</button>');
+  const a = { regler: ['Spilleregler', REGLER[V?.spil || ''], 'Luk'], point: ['Stilling', V ? stilling() : '', 'Luk'] }[s.ark];
   return `<dialog aria-labelledby="arktitel"><h2 id="arktitel">${a[0]}</h2>${a[1]}<button class="knap hvid" id="luk" data-do="luk">${a[2]}</button></dialog>`;
 };
 const vis = s => (!V ? ind(s) : V.fase === 'lobby' ? lobby() : V.fase === 'slut' ? slut() : spil()) + ark(s);

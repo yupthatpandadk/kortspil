@@ -24,7 +24,7 @@ body.forbud{--bag:#b32f39}
 .gaetfler{--bag:#4aae2f;--paa:#0c2b0a;--ink:#0c2b0a;--lys2:#e6f6de;--knap:#0c2b0a;--knapt:#fff;--felt:#a5dd8c;--felt2:#1f7a1c}
 .kryptfler{--bag:#f7c600;--paa:#1b1b1b;--ink:#1b1b1b;--lys2:#fdf1bd;--knap:#1b1b1b;--knapt:#fff;--felt:#ffe26b;--felt2:#d9a900}
 .online{--bag:var(--moerk);--paa:#fff;--ink:var(--tekst);--lys2:var(--graa);--knap:var(--gul);--knapt:var(--tekst);--felt:#20503f}
-.sang{--bag:var(--b1);--paa:#fff;--ink:var(--tekst);--lys2:var(--graa);--knap:var(--gul);--knapt:var(--tekst);--felt:#0003}
+.sang{--bag:var(--b1);--paa:#fff;--ink:var(--tekst);--lys2:var(--graa);--knap:var(--gul);--knapt:var(--tekst);--felt:#0003;--felt2:var(--f3);--forrest:var(--f2)}
 /* Gæt: f1-f3 er kortet (lys til mørk), og b1 er baggrunden */
 :root{--f1:#6cc63b;--f2:#4aae2f;--f3:#1f7a1c;--b1:#23721f}
 .kat-dyr{--f1:#ffab2e;--f2:#ee7d10;--f3:#9c4304;--b1:#bf5806}
@@ -317,8 +317,30 @@ tfoot :is(th,td){background:var(--gul);color:var(--tekst);font-weight:700;font-s
 dialog.pop{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:480px;max-height:85%;border-radius:26px 26px 0 0;padding:26px 20px calc(18px + var(--sikker-bund));text-align:center;overflow-x:hidden}
 dialog.pop[open]{gap:12px;animation:popop .5s cubic-bezier(.2,1.25,.4,1) both}
 dialog.pop::backdrop{background:#0007;animation:frem .3s both}
-.kryptfler dialog.pop:not(.resultat),.kryptfler dialog.pop:not(.resultat)::backdrop{animation-delay:.35s}
+.kryptfler dialog.pop:not(.resultat,.bundark),.kryptfler dialog.pop:not(.resultat,.bundark)::backdrop{animation-delay:.35s}
 dialog.pop.aaben,dialog.pop.aaben::backdrop{animation:none}
+/* Pause og "vil I stoppe" */
+dialog.bundark{text-align:left;color:var(--tekst)}
+dialog.bundark[open]{gap:18px;animation-timing-function:cubic-bezier(.2,.9,.3,1);animation-duration:.35s}
+dialog.bundark::backdrop{background:#0b1f17b8}
+.pop.bundark h2{padding:0;font-size:30px;margin-bottom:6px}
+.bundark p{color:var(--svag)}
+.pop.bundark>h2{margin-bottom:-8px}
+.bundark .knap{min-height:62px;border-radius:16px;font-size:20px}
+.bundark #luk:not(.hvid){display:flex;align-items:center;justify-content:center;gap:10px}
+.knap.fare{background:#a8222d;color:#fff}
+.valgene{display:grid;gap:10px}
+.afspil{width:22px;height:22px;fill:var(--gul);stroke:var(--gul);stroke-width:2.5;stroke-linejoin:round}
+.pausekort{flex:none;width:84px;height:76px}
+.pausekort .bag{fill:var(--felt2)}.pausekort .for{fill:var(--forrest,var(--bag));stroke:#fff;stroke-width:3}
+.pausekort path{stroke:var(--paa);stroke-width:7;stroke-linecap:round}
+.raekke{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:0;border:0;background:none;text-align:left}
+.raekke+.raekke{border-top:1px solid var(--linje)}
+.raekke>span:nth-child(2){flex:1;display:grid;gap:1px}
+.raekke b{font-size:18px;font-weight:600}.raekke small{line-height:1.3;color:var(--svag)}
+.raekke .felt{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--graa)}
+.raekke .pil{width:20px;height:20px;color:#7b8881}
+#afslut b,#afslut .felt{color:#a8222d}#afslut .felt{background:#fbe9ea}
 dialog.pop.ud{animation:popned .2s ease-in both}
 dialog.pop.ud::backdrop{animation:frem .2s reverse both}
 .pop h2{font-size:27px;padding:0 40px;overflow-wrap:anywhere}
