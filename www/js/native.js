@@ -5,7 +5,11 @@
     const NativeApp = cap.registerPlugin('App');
     if (cap.Capacitor.getPlatform() === 'android')
       NativeApp.addListener('backButton', () => { if (!App.back()) NativeApp.exitApp(); });
-    // LIGHT = mørke ikoner i statuslinjen; de kan ses på både gul og grøn.
-    cap.SystemBars?.setStyle({ style: 'LIGHT' }).catch(() => {});
+    // Statuslinjens ikoner følger skærmens tekstfarve: LIGHT = mørke ikoner, DARK = lyse ikoner.
+    let foer;
+    App.statuslinje = farve => {
+      const style = farve === 'rgb(255, 255, 255)' ? 'DARK' : 'LIGHT';
+      if (style !== foer) cap.SystemBars?.setStyle({ style: foer = style }).catch(() => {});
+    };
   }
 }

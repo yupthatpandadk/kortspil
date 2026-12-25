@@ -1,21 +1,14 @@
 {
 const F = Faelles, PR = 4; // emner pr. kort
-const ALLE = Object.values(SAMME_KORT).flatMap(k => k.kort);
 const pulje = s => s.kat.flatMap(k => SAMME_KORT[k].kort);
 const og = F.og;
 const point = (s, n) => n < 2 ? 0 : n === s.spillere.length ? 2 : 1;
 
-const boble = (tekst, k) => `<svg class="boble ${k}" viewBox="0 0 100 84" aria-hidden="true"><path d="M12 4h76a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8H42L24 81V64H12a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8z"/><text x="50" y="44" text-anchor="middle">${tekst}</text></svg>`;
+const BOBLE = 'M12 4h76a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8H42L24 81V64H12a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8z';
+const boble = (tekst, k) => `<svg class="boble ${k}" viewBox="0 0 100 84" aria-hidden="true"><path d="${BOBLE}"/><text x="50" y="44" text-anchor="middle">${tekst}</text></svg>`;
 const forside = `<span class="sammebunke"><b>Sig det<br>samme</b>${boble('Is!', 'en')}${boble('Is!', 'to')}</span>`;
 
-const opsaetning = s => `<div class="side">${F.top('')}<h1 class="sammetitel">Sig det samme</h1>
-  <form class="panel">
-    ${F.spillere(s, 3, 'Hvem spiller?')}
-    ${F.kategorier(s, SAMME_KORT, 'Emner')}
-    <fieldset><legend>Længde</legend>${F.segment('antal', [[5, 'Kort'], [10, 'Mellem'], [15, 'Lang']], s.antal)}
-      <p class="hint">${s.antal} kort med ${PR} emner på hvert.</p></fieldset>
-  </form>
-  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button>${F.flere()}</div></div>`;
+const opsaetning = s => F.opsaetning(s, { min: 3, alle: SAMME_KORT, enhed: 'emner', felter: F.valg('Antal kort', 'antal', [5, 10, 15], s.antal, 'kort'), resume: `${s.antal} kort med ${PR} emner på hvert` });
 
 // Hvem fik point for emne nr. n
 const hvem = (s, n) => s.log[n].p.map(i => esc(F.navn(s, i)));
@@ -70,9 +63,8 @@ const nyt = s => {
 };
 
 App.register({
-  id: 'sig-det-samme', navn: 'Sig det samme', tema: 'sammespil',
-  beskrivelse: 'Svar i kor, og få point for at tænke ens.',
-  fakta: `3 til 8 personer, ${ALLE.length} emner`,
+  id: 'sig-det-samme', navn: 'Sig det samme', antal: '3–8', farve: 'samme',
+  motiv: `<g stroke="#0d2f2b" stroke-width="6" stroke-linejoin="round"><path transform="rotate(-6) translate(-3 6) scale(.68)" d="${BOBLE}" fill="#ffd84a"/><path transform="translate(102 42) scale(-.62 .62)" d="${BOBLE}" fill="#fff"/></g>`,
   forside: () => forside,
   igang: s => s.skaerm === 'spil' && `I er nået til kort ${Math.floor(s.i / PR) + 1} af ${s.bunke.length / PR}`,
   start: () => F.start(3, SAMME_KORT, { antal: 10, trin: PR, fase: 'klar' }),

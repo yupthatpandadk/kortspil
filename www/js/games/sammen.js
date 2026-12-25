@@ -2,7 +2,7 @@
 // V er den sidste besked fra serveren. Den gemmes ikke, for serveren sender den igen, når man kommer tilbage.
 {
 const F = Faelles, B = Forbindelse;
-let V = null, fejl = null, soeger = false, adresse, kladde = '', skjult = false, streger = [], slutter = 0, laas = null, kortVist = false;
+let V = null, fejl = null, soeger = false, adresse, kladde = '', skjult = false, streger = [], slutter = 0, laas = null, kortVist = false, skiftspil = false;
 const navn = id => esc(V.spillere.find(p => p.id === id)?.navn ?? 'En, der er gået');
 const navne = ids => F.og(ids.map(navn));
 const knap = (id, a, tekst, v, kl = 'knap') => `<button class="${kl}" id="${id}" data-do="gor" data-a="${a}" ${v === undefined ? '' : `data-v="${esc(v)}"`}>${tekst}</button>`;
@@ -12,19 +12,18 @@ const link = () => `${adresse}/?kode=${V.kode}`;
 /* Før spillet */
 const ind = s => {
   const mangler = adresse === '' || adresse === null;
-  return `<div class="side">${F.top('')}<h1 class="farvetitel">Spil på flere telefoner</h1>
-  <form class="panel">
-    ${fejl ? `<p class="fejl" role="alert">${esc(fejl)}</p>` : ''}
-    ${s.kode && s.noegle ? `<div class="igen"><p>I var i gang med spil <b>${esc(s.kode)}</b>.</p><button type="button" class="knap hvid" id="tilbageind" data-do="tilbageind">Gå tilbage til spillet</button></div>` : ''}
-    <fieldset><legend>Dit navn</legend><input id="ditnavn" data-input="ditnavn" value="${esc(s.navn)}" maxlength="14" autocomplete="off" enterkeyhint="done" aria-label="Dit navn" placeholder="Skriv dit navn"></fieldset>
-    <fieldset><legend>Har du en kode?</legend><div class="kodelinje"><input id="kode" data-input="kode" value="${esc(s.skriv || '')}" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Kode på fire bogstaver" placeholder="ABCD"><button type="button" class="knap" id="deltag" data-do="deltag">Vær med</button></div></fieldset>
-    <fieldset><legend>Eller start et nyt spil</legend><div class="spilvalg">${Object.entries(FLERE).map(([id, k]) => `<button type="button" class="${k}" id="vaelg-${id}" data-do="opret" data-v="${id}">${esc(App.games.find(g => g.id === id).navn)}</button>`).join('')}</div></fieldset>
-  </form>
-  ${B.status === 'forbinder' || soeger ? '<p class="besked" role="status">Forbinder …</p>' : ''}
-  ${mangler || s.adresse || s.visadr ? `<form class="panel"><fieldset><legend>Serverens adresse</legend>
+  return `<div class="side ark"><div class="baand">${F.top('')}<h1>Spil på flere telefoner</h1><svg class="motiv" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#0b2018" stroke-width="4"><rect x="8" y="30" width="32" height="54" rx="7" fill="#a9d3f0" transform="rotate(-10 24 57)"/><rect x="60" y="30" width="32" height="54" rx="7" fill="#f0b9cb" transform="rotate(10 76 57)"/><rect x="32" y="16" width="36" height="64" rx="7" fill="#fff"/></g><path d="M41 47l7 7 12-14" fill="none" stroke="#3b9a57" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="papir">
+    ${fejl ? `<p class="fejl" role="alert">${esc(fejl)}</p>` : ''}${B.status === 'forbinder' || soeger ? '<p class="hint" role="status">Forbinder …</p>' : ''}
+    ${s.kode && s.noegle ? `<section class="igen"><p>I var i gang med spil <b>${esc(s.kode)}</b>.</p><button type="button" class="knap hvid" id="tilbageind" data-do="tilbageind">Gå tilbage til spillet</button></section>` : ''}
+    <section><h2>Dit navn</h2><input id="ditnavn" data-input="ditnavn" value="${esc(s.navn)}" maxlength="14" autocomplete="off" enterkeyhint="done" aria-label="Dit navn" placeholder="Skriv dit navn"></section>
+    <section><h2>Har du en kode?</h2><div class="kodelinje"><input id="kode" data-input="kode" value="${esc(s.skriv || '')}" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Kode på fire bogstaver" placeholder="ABCD"><button type="button" class="knap" id="deltag" data-do="deltag">Vær med</button></div></section>
+    <section><h2>Eller start et nyt spil</h2><div class="spilvalg">${Object.keys(FLERE).map(id => App.games.find(g => g.id === id)).map(g => `<button type="button" id="vaelg-${g.id}" data-do="opret" data-v="${g.id}">${spilikon(g.id)}<span>${esc(g.navn)}</span></button>`).join('')}</div></section>
+    ${mangler || s.adresse || s.visadr ? `<section><h2>Serverens adresse</h2>
       <p class="hint">${adresse === '' ? 'Der er ikke sat en server op endnu.' : adresse === null ? 'Appen kunne ikke finde serveren. Tjek, om telefonen er på nettet, eller skriv adressen her.' : 'Lad feltet være tomt for at bruge den faste server.'}</p>
-      <input id="adresse" data-input="adresse" value="${esc(s.adresse || '')}" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" aria-label="Serverens adresse" placeholder="spil.eksempel.dk"></fieldset></form>` : '<button class="link" id="visadr" data-do="visadr">Brug en anden server</button>'}</div>`;
+      <input id="adresse" data-input="adresse" value="${esc(s.adresse || '')}" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" aria-label="Serverens adresse" placeholder="spil.eksempel.dk"></section>` : '<button class="link" id="visadr" data-do="visadr">Brug en anden server</button>'}</div></div>`;
 };
+const spilikon = id => { const g = App.games.find(g => g.id === id); return `<svg class="spilikon ${g.farve}" viewBox="-14 -14 128 128" aria-hidden="true">${g.motiv}</svg>`; };
 
 /* Fælles for alle skærme i et spil */
 const top = titel => `${F.top(titel, 1).replace(/<button class="rund" id="pointknap".*?<\/button>/s, V.fase === 'lobby' ? '' : '$&')}<div data-del="net" id="net" role="status">${B.status !== 'aaben' ? '<p class="net">Forbinder igen …</p>' : ''}</div>`;
@@ -36,22 +35,22 @@ const runde = () => ['forbudte-ord', 'mimeleg'].includes(V.spil) ? `Tur ${V.rund
 const holdnavn = h => `Hold ${h + 1}`;
 const paaHold = h => V.spillere.filter(p => p.hold === h);
 // Alle kan flytte sig selv, og værten kan flytte alle.
-const holdliste = () => Array.from({ length: V.hold.n }, (_, h) => `<h3 class="holdtitel">${holdnavn(h)}</h3><ul class="deltagere">${paaHold(h).map(deltager).join('') || '<li class="vaek">Ingen endnu</li>'}</ul>`).join('');
-const deltager = p => `<li class="${p.online ? '' : 'vaek'}"><span>${esc(p.navn)}${p.id === V.dig ? ' (dig)' : ''}${p.online ? '' : ' er væk'}</span><span class="valg">${V.hold && (V.vaert || p.id === V.dig) ? `<button class="flyt" id="flyt-${p.id}" data-do="gor" data-a="flyt" data-v="${p.id}" aria-label="Flyt ${esc(p.navn)} til et andet hold">Skift hold</button>` : ''}${V.vaert && p.id !== V.dig ? `<button class="rund" id="smid-${p.id}" data-do="gor" data-a="smid" data-v="${p.id}" aria-label="Tag ${esc(p.navn)} ud">${ikon('luk')}</button>` : ''}</span></li>`;
+const holdliste = () => Array.from({ length: V.hold.n }, (_, h) => `<h3 class="holdtitel">${holdnavn(h)}</h3><ul class="deltagere">${paaHold(h).map(deltager).join('') || '<li class="ingen">Ingen endnu</li>'}</ul>`).join('');
+const deltager = p => { const h = V.hold ? p.hold : V.spillere.indexOf(p) % 4; return `<li class="${p.online ? '' : 'vaek'}"><b class="maerke hold${h + 1}" aria-hidden="true">${esc([...p.navn][0].toUpperCase())}</b><span>${esc(p.navn)}</span><small>${[p.id === V.dig && 'dig', p.navn === V.styrer && p.id !== V.dig && 'starter spillet', !p.online && 'er væk'].filter(Boolean).join(', ')}</small>${V.hold && (V.vaert || p.id === V.dig) ? `<button class="flyt" id="flyt-${p.id}" data-do="gor" data-a="flyt" data-v="${p.id}" aria-label="Flyt ${esc(p.navn)} til et andet hold">Skift hold</button>` : ''}${V.vaert && p.id !== V.dig ? `<button class="vaekknap" id="smid-${p.id}" data-do="gor" data-a="smid" data-v="${p.id}" aria-label="Tag ${esc(p.navn)} ud">${ikon('luk')}</button>` : ''}</li>`; };
 
+const antalnavn = () => V.hold ? 'Ture til hvert hold' : V.prSpiller ? (V.spil === 'tegn-og-gaet' ? 'Tegninger til hver' : 'Ture til hver') : V.spil === 'spionen' ? 'Runder' : 'Antal kort';
 const lobby = () => {
-  const min = V.min - V.spillere.length;
-  return `<div class="side">${top('')}
-    <section class="kodekort"><p>${V.vaert ? 'Vis koden til de andre' : 'Du er med i spil'}</p><h1 aria-label="Kode ${V.kode.split('').join(' ')}">${V.kode}</h1>
-      <div class="qr">${qr(link())}</div><p>Skan den, eller skriv koden i appen</p>
-      <button class="knap hvid" id="del" data-do="del">${kortVist ? 'Linket er kopieret' : 'Send link'}</button></section>
-    <section class="panel"><fieldset><legend>${F.ental(V.spillere.length, 'spiller', 'spillere')}</legend>${V.hold ? holdliste() : `<ul class="deltagere">${V.spillere.map(deltager).join('')}</ul>`}</fieldset>
-    ${V.vaert ? `<fieldset><legend>Spil</legend><div class="chips">${V.spillene.map(([k, n]) => `<button type="button" id="spil-${k}" data-do="gor" data-a="spil" data-v="${k}" aria-pressed="${k === V.spil}">${esc(n)}</button>`).join('')}</div></fieldset>
-      ${V.holdvalg ? `<fieldset><legend>Hold</legend><div class="segment">${V.holdvalg.map(n => `<button type="button" id="hold-${n}" data-do="gor" data-a="hold" data-tal="${n}" aria-pressed="${n === (V.hold?.n || 0)}">${n ? `${n} hold` : 'Ingen'}</button>`).join('')}</div><p class="hint">${V.hold ? 'Kun dit eget hold gætter, og holdet får pointene.' : 'Alle spiller hver for sig.'}</p></fieldset>` : ''}
-      <fieldset><legend>Emner</legend><div class="chips">${V.kat.map(([k, n, ja]) => `<button type="button" id="kat-${k}" data-do="gor" data-a="kat" data-v="${k}" aria-pressed="${ja}">${esc(n)}</button>`).join('')}</div></fieldset>
-      <fieldset><legend>${V.hold ? 'Ture til hvert hold' : V.prSpiller ? (V.spil === 'tegn-og-gaet' ? 'Tegninger til hver' : 'Ture til hver') : V.spil === 'spionen' ? 'Runder' : 'Antal kort'}</legend><div class="segment">${V.antalvalg.map(n => `<button type="button" id="antal-${n}" data-do="gor" data-a="antal" data-tal="${n}" aria-pressed="${n === V.antal}">${n}</button>`).join('')}</div></fieldset>`
-      : `<p>I skal spille <b>${esc(V.navn)}</b>${V.hold ? ` med ${V.hold.n} hold` : ''}.</p>`}</section>
-    <div class="bund">${fejl ? `<p class="fejl" role="alert">${esc(fejl)}</p>` : ''}${!V.vaert ? `<p class="vaerdi">${esc(V.styrer)} starter spillet.</p>` : min > 0 ? `<button class="knap" id="start" disabled>Mangler ${F.ental(min, 'spiller', 'spillere')}</button>` : knap('start', 'start', `Start ${esc(V.navn)}`)}</div></div>`;
+  const min = V.min - V.spillere.length, segment = (id, a, l, nu, tekst = n => n) => `<div class="segment">${l.map(n => `<button type="button" id="${id}-${n}" data-do="gor" data-a="${a}" data-tal="${n}" aria-pressed="${n === nu}">${tekst(n)}</button>`).join('')}</div>`;
+  return `<div class="side ark"><div class="baand">${top('')}
+    <section class="kodekort"><div><p>${V.vaert ? 'Jeres kode' : 'Du er med i spil'}</p><h1 aria-label="Kode ${V.kode.split('').join(' ')}">${V.kode}</h1>
+      <button class="link" id="del" data-do="del">${kortVist ? 'Linket er kopieret' : 'Send link'}</button></div><div class="qr">${qr(link())}</div></section></div>
+    <div class="papir"><div class="spillinje">${spilikon(V.spil)}<p><b>${esc(V.navn)}</b><small>${V.vaert ? `${V.antal} ${antalnavn().toLowerCase().replace('antal ', '')}` : V.hold ? `${V.hold.n} hold` : 'Hver for sig'}</small></p>${V.vaert ? `<button class="link" id="skiftspil" data-do="skiftspil" aria-expanded="${skiftspil}">${skiftspil ? 'Luk' : 'Skift spil'}</button>` : ''}</div>
+    ${V.vaert && skiftspil ? `<div class="spilvalg">${V.spillene.map(([k, n]) => `<button type="button" id="spil-${k}" data-do="gor" data-a="spil" data-v="${k}" aria-pressed="${k === V.spil}">${App.games.some(g => g.id === k) ? spilikon(k) : ''}<span>${esc(n)}</span></button>`).join('')}</div>` : ''}
+    <section><h2>${F.ental(V.spillere.length, 'spiller', 'spillere')}</h2>${V.hold ? holdliste() : `<ul class="deltagere">${V.spillere.map(deltager).join('')}</ul>`}</section>
+    ${V.vaert ? `${V.holdvalg ? `<section><h2>Hold</h2>${segment('hold', 'hold', V.holdvalg, V.hold?.n || 0, n => n ? `${n} hold` : 'Ingen')}<p class="hint">${V.hold ? 'Kun dit eget hold gætter, og holdet får pointene.' : 'Alle spiller hver for sig.'}</p></section>` : ''}
+      <section><h2>Emner</h2><div class="chips">${V.kat.map(([k, n, ja]) => `<button type="button" id="kat-${k}" data-do="gor" data-a="kat" data-v="${k}" aria-pressed="${ja}">${esc(n)}</button>`).join('')}</div></section>
+      <section><h2>${antalnavn()}</h2>${segment('antal', 'antal', V.antalvalg, V.antal)}</section>` : ''}</div>
+    <div class="bund fast">${fejl ? `<p class="fejl" role="alert">${esc(fejl)}</p>` : ''}${!V.vaert ? `<p class="hint">${esc(V.styrer)} starter spillet.</p>` : min > 0 ? `<button class="knap" id="start" disabled>Mangler ${F.ental(min, 'spiller', 'spillere')}</button>` : knap('start', 'start', 'Start spillet')}</div></div>`;
 };
 const qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; return `<svg viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="QR-kode med link til spillet" shape-rendering="crispEdges"><path d="M-3-3h${n + 6}v${n + 6}h-${n + 6}z" fill="#fff"/><path d="${d}" fill="#111"/></svg>`; };
 
@@ -89,7 +88,7 @@ const tur = (d, o) => {
     if (vagt) return [ur() + k, fejl];
     if (!mig) return [`${ur()}${k}${fundet}`, `<p class="vaerdi">${holdnavn(d.hold)} gætter. ${m ? `${m} er vagt.` : ''}</p>${tving()}`];
     return [ur() + k, `${h ? knap('ramt', 'ram', 'Gættet', undefined, 'knap stor') : `<p class="vaerdi">Hvem gættede det?</p><div class="gaettere hurtig">${V.spillere.filter(p => p.med && p.id !== V.dig && p.id !== d.vagt).map(p => `<button id="r-${p.id}" data-do="gor" data-a="ram" data-v="${p.id}">${esc(p.navn)}</button>`).join('')}</div>`}
-      <div class="par">${knap('over', 'over', 'Spring over', undefined, 'knap hvid')}${d.forbud.length ? fejl : ''}</div>${d.tag.length ? knap('fortryd', 'fortryd', 'Fortryd det sidste', undefined, 'link') : ''}`];
+      <div class="par">${knap('over', 'over', 'Spring over', undefined, 'knap dyb')}${d.forbud.length ? fejl : ''}</div>${d.tag.length ? knap('fortryd', 'fortryd', 'Fortryd det sidste', undefined, 'link') : ''}`];
   }
   const ramt = d.tag.filter(t => t.r > 0).length;
   return [resultat(ramt ? `${F.ental(ramt, 'ord', 'ord')} gættet` : 'Ingen ord gættet') + (d.tag.length ? `<ul class="stemmer">${d.tag.map(t => `<li class="${t.r > 0 ? 'fler' : ''}"><span><b>${esc(t.o)}</b></span><span>${t.r > 0 ? (t.p ? navn(t.p) : 'Gættet') : t.r ? 'Forbudt ord' : 'Ikke gættet'}</span></li>`).join('')}</ul>` : ''), naeste()];
@@ -142,15 +141,12 @@ const ur = () => Ur.vis({ rest: rest(), tid: V.d.sek });
 // Det, der står på sejrsskamlen: spillerne eller holdene.
 const deltagere = () => (V.hold ? V.hold.point.map((point, h) => ({ navn: holdnavn(h), point })) : [...V.spillere]).sort((a, b) => b.point - a.point);
 const stilling = () => {
-  const l = deltagere(), max = l[0].point;
-  return `<ol class="stilling">${l.map(p => `<li class="${max && p.point === max ? 'forrest' : ''}"><span>${esc(p.navn)}</span><b>${p.point}</b><i style="width:${max ? p.point / max * 100 : 0}%"></i></li>`).join('')}</ol>`;
+  const l = deltagere(), point = [...new Set(l.map(p => p.point))];
+  return `<ol class="stilling">${l.map(p => `<li><small>${point.indexOf(p.point) + 1}</small><span>${esc(p.navn)}</span><b>${p.point} point</b></li>`).join('')}</ol>`;
 };
-const slut = () => {
-  const l = deltagere(), max = l[0].point, v = l.filter(p => p.point === max).map(p => esc(p.navn));
-  return `<div class="side">${top('Spillet er slut')}<div class="besked vinder"><h1>${!max ? 'Ingen fik point' : v.length > 2 ? 'Uafgjort!' : v.length > 1 ? `Uafgjort mellem ${F.og(v)}` : `${v[0]} vinder!`}</h1></div>${F.podie(l.map(p => ({ navn: p.navn, n: p.point })))}
-    ${V.hold ? `<ul class="stemmer holdfolk">${V.hold.point.map((_, h) => paaHold(h).length ? `<li><b>${holdnavn(h)}</b><span>${navne(paaHold(h).map(p => p.id))}</span></li>` : '').join('')}</ul>` : ''}
-    <div class="bund">${V.vaert ? knap('igen', 'lobby', 'Spil igen, eller vælg et andet spil') : `<p class="vaerdi">${esc(V.styrer)} kan starte et nyt spil.</p>`}<button class="link" id="forlad" data-do="forlad">Forlad spillet</button></div></div>`;
-};
+const slut = () => F.slutside(deltagere().map(p => ({ navn: p.navn, n: p.point })), { top: top('Spillet er slut'),
+  mere: V.hold ? F.holdfolk(V.hold.point.map((_, h) => [holdnavn(h), paaHold(h).map(p => p.navn)])) : '',
+  knapper: `${V.vaert ? knap('igen', 'lobby', 'Spil igen, eller skift spil') : `<p class="hint">${esc(V.styrer)} kan starte et nyt spil.</p>`}<button class="link" id="forlad" data-do="forlad">Forlad spillet</button>` });
 const spil = () => {
   if (!V.med) return `<div class="side">${top(runde())}${kort('<p>Du er med fra</p><h1>Næste runde</h1><p>De andre er midt i en runde lige nu.</p>', 'lukket')}</div>`;
   if (!SKAERM[V.spil]) return `<div class="side">${top(runde())}${kort('<h1>Opdater appen</h1><p>Din udgave kender ikke spillet endnu.</p>', 'lukket')}</div>`;
@@ -235,8 +231,8 @@ document.addEventListener('submit', e => { const a = e.target.dataset.send; if (
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'kode') App.act('deltag'); });
 
 App.register({
-  id: 'sammen', navn: 'Spil på flere telefoner', skjult: true, beskrivelse: '', fakta: '', forside: () => '',
-  tema: () => `farvespil ${V ? FLERE[V.spil] : 'online'}`,
+  id: 'sammen', navn: 'Spil på flere telefoner', skjult: true,
+  tema: () => V && !['lobby', 'slut'].includes(V.fase) ? FLERE[V.spil] : 'online',
   igang: s => s?.noegle && `Gå tilbage til spil ${s.kode}`,
   start: () => ({ navn: F.kendte(1)[0], kode: '', noegle: '', skriv: '', adresse: '', farve: 0, ark: null }),
   opdater(s) {
@@ -258,7 +254,8 @@ App.register({
     deltag(s) { if (s.skriv.length !== 4) { fejl = 'Koden er på fire bogstaver.'; return; } s.noegle = ''; forbind({ t: 'med', kode: s.skriv, navn: s.navn }); },
     opret(s, v) { s.noegle = ''; forbind({ t: 'opret', spil: v, navn: s.navn }); },
     tilbageind() { forbind({ t: 'igen' }); },
-    gor(s, v, el) { fejl = null; B.send({ t: 'act', a: el.dataset.a, v: el.dataset.tal ? +el.dataset.tal : el.dataset.ja ? el.dataset.ja === '1' : v }); },
+    skiftspil() { skiftspil = !skiftspil; },
+    gor(s, v, el) { fejl = null; if (el.dataset.a === 'spil') skiftspil = false; B.send({ t: 'act', a: el.dataset.a, v: el.dataset.tal ? +el.dataset.tal : el.dataset.ja ? el.dataset.ja === '1' : v }); },
     sendtekst(s, a) { const t = kladde.trim(); if (t && B.send({ t: 'act', a, v: t })) { kladde = ''; const f = document.getElementById('felt'); if (f) f.value = ''; } },
     skjul() { skjult = !skjult; },
     farve(s, v) { s.farve = +v; },

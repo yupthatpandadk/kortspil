@@ -1,9 +1,9 @@
 {
-const F = Faelles, ALLE = Object.values(MEST_KORT).flatMap(k => k.kort);
+const F = Faelles;
 const pulje = s => s.kat.flatMap(k => MEST_KORT[k].kort);
 // En hånd, der peger ind mod midten.
 const peg = (x, y, v, f) => `<path transform="translate(${x} ${y}) rotate(${v}) scale(.78) translate(-52 -27)" d="M44 27V9a5 5 0 0 1 11 0v13h5a8 8 0 0 1 8 8v8a10 10 0 0 1-10 10H47a10 10 0 0 1-10-10v-6a7 7 0 0 1 7-5z" fill="${f}" stroke="#4a0f35" stroke-width="5" stroke-linejoin="round"/>`;
-const forside = F.forside('Hvem er mest…?', peg(50, 80, 0, '#ffd84a') + peg(18, 30, 125, '#fff') + peg(82, 30, -125, '#7cd6ff') + '<text x="50" y="58" text-anchor="middle" font-size="30">?</text>');
+const motiv = peg(50, 80, 0, '#ffd84a') + peg(18, 30, 125, '#fff') + peg(82, 30, -125, '#7cd6ff') + '<text x="50" y="58" text-anchor="middle" font-size="30">?</text>', forside = F.forside('Hvem er mest…?', motiv);
 
 const spil = s => {
   const r = s.log[s.i], inde = s.ark === 'gaet';
@@ -37,15 +37,12 @@ const REGLER = `<p>Hvem passer spørgsmålet bedst på? Få point, når du tænk
 const nyt = s => { Object.assign(s, { skaerm: 'spil', fase: 'klar', mest: -1, valgt: [] }); if (!s.set.includes(s.bunke[s.i])) s.set.push(s.bunke[s.i]); };
 
 App.register({
-  id: 'hvem-er-mest', navn: 'Hvem er mest…?', tema: 'farvespil mest',
-  beskrivelse: 'Peg på én gang, og få point for at være enige.',
-  fakta: `3 til 8 personer, ${ALLE.length} spørgsmål`,
+  id: 'hvem-er-mest', navn: 'Hvem er mest…?', antal: '3–8', farve: 'mest', motiv,
   forside: () => forside,
   igang: s => s.skaerm === 'spil' && `I er nået til kort ${s.i + 1} af ${s.bunke.length}`,
   start: () => F.start(3, MEST_KORT, { antal: 15, fase: 'klar' }),
   opdater: s => Taeller.opdater(s),
-  vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s, titel(s)) : F.opsaetning(s, {
-    titel: 'Hvem er mest…?', min: 3, alle: MEST_KORT, kat: 'Spørgsmål', felter: F.felt('Længde', 'antal', [[10, 'Kort'], [15, 'Mellem'], [25, 'Lang']], s.antal, `${s.antal} spørgsmål.`) })) + F.ark(s, REGLER),
+  vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s, titel(s)) : F.opsaetning(s, { min: 3, alle: MEST_KORT, kat: 'Spørgsmål', enhed: 'spørgsmål', felter: F.valg('Antal spørgsmål', 'antal', [10, 15, 25], s.antal, 'spørgsmål'), resume: `${s.antal} spørgsmål` })) + F.ark(s, REGLER),
   handlinger: {
     ...F.handlinger,
     start(s) { Object.assign(s, { bunke: F.traek(s, pulje(s), s.antal), log: [], i: 0, ark: null }); nyt(s); F.vend(s); },

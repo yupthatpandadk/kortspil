@@ -43,26 +43,19 @@ const bagside = kat => { const figur = kat && erSang(kat) ? NODE : SPOERG; retur
 // "Sange" er én kategori. Når den er slået til, kan man vælge genrer under den.
 const genrer = s => s.kat.filter(erSang);
 const kategorier = s => {
-  const chip = (k, v, paa, handling = 'kat') => `<button type="button" id="kat-${k}" data-do="${handling}" data-v="${k}" aria-pressed="${paa}">${v}</button>`;
-  const sange = genrer(s).length > 0;
-  return `<fieldset><legend>Hvad skal I gætte?</legend><div class="chips">
-      ${chip('sange', 'Sange', sange, 'sange').replace('aria-pressed', `aria-expanded="${sange}" aria-pressed`)}${Object.entries(GAET_KORT).map(([k, v]) => chip(k, v.navn, s.kat.includes(k))).join('')}</div>
+  const n = genrer(s).length, sange = n > 0;
+  return `<section><div class="linje"><h2>Hvad skal I gætte?</h2><span class="hint">${pulje(s).length} kort</span></div>
+    ${F.emnefelter([F.emnefelt('Sange', 'sange', sange, 'sange', 'sange', `aria-expanded="${sange}"`), ...Object.entries(GAET_KORT).map(([k, v]) => F.emnefelt(v.navn, k, s.kat.includes(k), k))])}
     ${sange ? `<div class="genrer${s.nyGenre ? ' ind' : ''}" role="group" aria-labelledby="genretitel"><h3 id="genretitel">Hvilke sange?</h3>
-      <div class="chips">${Object.entries(SANG_KORT).map(([k, v]) => chip(k, v.navn, s.kat.includes(k))).join('')}</div></div>` : ''}</fieldset>`;
+      <div class="chips">${Object.entries(SANG_KORT).map(([k, v]) => `<button type="button" id="kat-${k}" data-do="kat" data-v="${k}" aria-pressed="${s.kat.includes(k)}">${v.navn}</button>`).join('')}</div></div>` : ''}</section>`;
 };
 
 const opsaetning = s => {
-  const n = antalKort(s), min = paaTur(s) ? 2 : 1;
-  return `<div class="side">${F.top('')}<h1 class="titel">${logo()}<span class="sr">Gæt</span></h1>
-  <form class="panel">
-    ${F.spillere(s, min, 'Hvem gætter med?')}
-    <fieldset><legend>Oplæser</legend>${F.segment('laeser', [['tur', 'Skifter på tur'], ['fast', 'Samme hele tiden']], s.laeser)}
-      <p class="hint">${paaTur(s) ? 'Alle er med på listen. Den, der læser op, kan ikke få point på kortet.' : 'Oplæseren er ikke med på listen og kæmper ikke om point.'}</p></fieldset>
-    ${kategorier(s)}
-    <fieldset><legend>Længde</legend>${F.segment('antal', [[5, 'Kort'], [10, 'Mellem'], [20, 'Lang']], s.antal)}
-      <p class="hint">${ental(n, 'kort', 'kort')}${paaTur(s) ? `. Alle læser op ${ental(n / s.spillere.length, 'gang', 'gange')}` : ''}.</p></fieldset>
-  </form>
-  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button>${F.flere()}</div></div>`;
+  const n = antalKort(s), tur = paaTur(s);
+  return F.opsaetning(s, { min: tur ? 2 : 1, hvem: 'Hvem gætter med?', emner: kategorier(s),
+    felter: `<section><h2>Oplæser</h2>${F.segment('laeser', [['tur', 'Skifter på tur'], ['fast', 'Den samme']], s.laeser)}
+      <p class="hint">${tur ? 'Alle er med på listen. Den, der læser op, kan ikke få point på kortet.' : 'Oplæseren er ikke med på listen og kæmper ikke om point.'}</p></section>` + F.valg('Antal kort', 'antal', [5, 10, 20], s.antal, 'kort'),
+    resume: `${n} kort${tur ? `, alle læser op ${ental(n / s.spillere.length, 'gang', 'gange')}` : ''}` });
 };
 
 const videregiv = s => `<div class="side midt">${F.top(`Kort ${s.i + 1} af ${s.bunke.length}`, 1)}
@@ -94,9 +87,8 @@ const REGLER = `<p>Gæt svaret med så få ledetråde som muligt. Jo hurtigere d
 const nytKort = s => { s.traad = 0; s.kig = false; s.skaerm = 'videregiv'; };
 
 App.register({
-  id: 'gaet-en-sang', navn: 'Gæt', tema: s => ['videregiv', 'spil'].includes(s.skaerm) ? `sang kat-${nuKat(s)}` : 'sang',
-  beskrivelse: 'Sange, dyr, helte og mere. Fem ledetråde pr. kort.',
-  fakta: `2 til 9 personer, ${ALLE.length} kort`,
+  id: 'gaet-en-sang', navn: 'Gæt', antal: '2–9', farve: 'gaetfler', tema: s => ['videregiv', 'spil'].includes(s.skaerm) && `sang kat-${nuKat(s)}`,
+  motiv: `<g fill="#fff" transform="translate(-22 -57) scale(.47)">${SPOERG}</g>`,
   forside: () => bagside(),
   igang: s => ['videregiv', 'spil'].includes(s.skaerm) && `I er nået til kort ${s.i + 1} af ${s.bunke.length}`,
   start: () => ({ skaerm: 'opsaetning', spillere: ['', '', ''], laeser: 'tur', antal: 10, kat: Object.keys(KORT), set: [], bunke: [], log: [], i: 0, traad: 0, kig: false, ark: null }),

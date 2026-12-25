@@ -1,7 +1,7 @@
 {
 const F = Faelles, ALLE = Object.values(FAKTA_KORT).flatMap(k => k.kort), OPSLAG = new Map(ALLE.map(k => [k[0], k]));
 const pulje = s => s.kat.flatMap(k => FAKTA_KORT[k].kort.map(r => r[0]));
-const forside = F.forside('Sandt eller falsk', '<g stroke="#3b1500" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="14" width="50" height="50" rx="12" fill="#3fbf5a" transform="rotate(-8 28 39)"/><path d="M16 41l9 9 17-22" fill="none" stroke="#fff" stroke-width="8"/><rect x="46" y="44" width="50" height="50" rx="12" fill="#e5343c" transform="rotate(7 71 69)"/><path d="M61 59l20 20M81 59L61 79" fill="none" stroke="#fff" stroke-width="8"/></g>');
+const motiv = '<g stroke="#3b1500" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="14" width="50" height="50" rx="12" fill="#3fbf5a" transform="rotate(-8 28 39)"/><path d="M16 41l9 9 17-22" fill="none" stroke="#fff" stroke-width="8"/><rect x="46" y="44" width="50" height="50" rx="12" fill="#e5343c" transform="rotate(7 71 69)"/><path d="M61 59l20 20M81 59L61 79" fill="none" stroke="#fff" stroke-width="8"/></g>', forside = F.forside('Sandt eller falsk', motiv);
 const svar = s => OPSLAG.get(s.bunke[s.i]);
 const dom = s => svar(s)[1] ? 'Sandt' : 'Falsk';
 
@@ -27,17 +27,14 @@ const REGLER = `<p>Er påstanden sand, eller er den fundet på?</p>
 const nyt = s => { Object.assign(s, { skaerm: 'spil', vist: false, valgt: [] }); if (!s.set.includes(s.bunke[s.i])) s.set.push(s.bunke[s.i]); };
 
 App.register({
-  id: 'sandt-eller-falsk', navn: 'Sandt eller falsk', tema: 'farvespil sandt',
-  beskrivelse: 'Mærkelige påstande. Er de rigtige eller fundet på?',
-  fakta: `2 til 8 personer, ${ALLE.length} påstande`,
+  id: 'sandt-eller-falsk', navn: 'Sandt eller falsk', antal: '2–8', farve: 'sandt', motiv,
   forside: () => forside,
   igang: s => s.skaerm === 'spil' && `I er nået til kort ${s.i + 1} af ${s.bunke.length}`,
   start: () => F.start(2, FAKTA_KORT, { antal: 15 }),
   opdater: s => { // er en påstand rettet i en ny udgave af appen, så træk en anden
     if (s.skaerm === 'spil' && !svar(s)) { s.bunke[s.i] = F.andet(s, pulje(s)); s.vist = false; s.ark = null; }
   },
-  vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s) : F.opsaetning(s, {
-    titel: 'Sandt eller falsk', min: 2, alle: FAKTA_KORT, felter: F.felt('Længde', 'antal', [[10, 'Kort'], [15, 'Mellem'], [25, 'Lang']], s.antal, `${s.antal} påstande.`) })) + F.ark(s, REGLER),
+  vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s) : F.opsaetning(s, { min: 2, alle: FAKTA_KORT, enhed: 'påstande', felter: F.valg('Antal påstande', 'antal', [10, 15, 25], s.antal, 'påstande'), resume: `${s.antal} påstande` })) + F.ark(s, REGLER),
   handlinger: {
     ...F.handlinger,
     start(s) { Object.assign(s, { bunke: F.traek(s, pulje(s), s.antal), log: [], i: 0, ark: null }); nyt(s); F.vend(s); },

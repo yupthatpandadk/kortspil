@@ -1,10 +1,9 @@
 {
 const F = Faelles, EMNER = Object.fromEntries(['dyr', 'mad', 'ting', 'steder', 'handling', 'scene'].map(k => [k, ORD_KORT[k]]));
-const ALLE = Object.values(EMNER).flatMap(k => k.kort);
 const pulje = s => s.kat.flatMap(k => EMNER[k].kort);
 const tegner = s => s.i % s.spillere.length;
 
-const forside = F.forside('Tegn og gæt', '<path d="M10 80c14-30 22 10 34-10s12-22 20-6 12 14 26 2" fill="none" stroke="#e5343c" stroke-width="6" stroke-linecap="round"/><g transform="rotate(38 60 40)" stroke="#0e2b52" stroke-width="4.5" stroke-linejoin="round"><path d="M50 12h20v48H50z" fill="#ffd84a"/><path d="M50 12h20V6a5 5 0 0 0-5-5H55a5 5 0 0 0-5 5z" fill="#ff9ab0"/><path d="M50 60h20L60 80z" fill="#fff"/><path d="M57 74h6l-3 6z" fill="#0e2b52"/></g>');
+const motiv = '<path d="M10 80c14-30 22 10 34-10s12-22 20-6 12 14 26 2" fill="none" stroke="#e5343c" stroke-width="6" stroke-linecap="round"/><g transform="rotate(38 60 40)" stroke="#0e2b52" stroke-width="4.5" stroke-linejoin="round"><path d="M50 12h20v48H50z" fill="#ffd84a"/><path d="M50 12h20V6a5 5 0 0 0-5-5H55a5 5 0 0 0-5 5z" fill="#ff9ab0"/><path d="M50 60h20L60 80z" fill="#fff"/><path d="M57 74h6l-3 6z" fill="#0e2b52"/></g>', forside = F.forside('Tegn og gæt', motiv);
 
 const spil = s => {
   const n = esc(F.navn(s, tegner(s))), r = s.log[s.i], ord = esc(s.bunke[s.i]), inde = s.ark === 'gaet', top = F.top(`Tegning ${s.i + 1} af ${s.bunke.length}`, 1);
@@ -44,17 +43,15 @@ const nyt = s => {
 let ses = false; // et ord, der er vist, bliver skjult, hvis appen åbnes igen
 
 App.register({
-  id: 'tegn-og-gaet', navn: 'Tegn og gæt', tema: 'farvespil tegn',
-  beskrivelse: 'Tegn med fingeren, mens de andre gætter.',
-  fakta: `3 til 8 personer, ${ALLE.length} ord`,
+  id: 'tegn-og-gaet', navn: 'Tegn og gæt', antal: '3–8', farve: 'tegn', motiv,
   forside: () => forside,
   igang: s => s.skaerm === 'spil' && `I er nået til tegning ${s.i + 1} af ${s.bunke.length}`,
   start: () => F.start(3, EMNER, { antal: 2, tid: 90, raekke: 'Tegning' }),
   opdater: s => { Ur.opdater(s); if (s.fase === 'se' && !ses) s.fase = 'klar'; },
   efter,
-  vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s) : F.opsaetning(s, {
-    titel: 'Tegn og gæt', min: 3, alle: EMNER, kat: 'Hvad skal I tegne?', felter: F.felt('Tid', 'tid', [[60, '60 sek.'], [90, '90 sek.'], [120, '2 min.']], s.tid)
-      + F.felt('Tegninger til hver', 'antal', [[1, '1'], [2, '2'], [3, '3']], s.antal, `${s.antal * s.spillere.length} tegninger i alt.`) })) + F.ark(s, REGLER),
+  vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s) : F.opsaetning(s, { min: 3, alle: EMNER, kat: 'Hvad skal I tegne?', enhed: 'ord',
+    felter: `<div class="to">${F.valg('Sekunder', 'tid', [60, 90, 120], s.tid, 'sekunder')}${F.valg('Tegninger til hver', 'antal', [1, 2, 3], s.antal, 'tegninger til hver')}</div>`,
+    resume: `${s.antal * s.spillere.length} tegninger, ${F.minutter(s.antal * s.spillere.length, s.tid + 30)}` })) + F.ark(s, REGLER),
   handlinger: {
     ...F.handlinger,
     tid(s, v) { s.tid = +v; },

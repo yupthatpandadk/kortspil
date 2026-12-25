@@ -16,14 +16,7 @@ const point = s => s.hint ? 1 : 2;
 const tale = `<svg class="tale" viewBox="0 0 48 40" aria-hidden="true"><path d="M17 4C8 4 3 10 3 18c0 6 3 9 4 12v6h14v-5h5c3 0 4-2 4-4v-5l3-1-3-7C29 8 25 4 17 4z" fill="currentColor"/><path d="M37 17l7-4M38 22h7M37 27l7 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
 const forside = `<span class="kryptbunke"><b>Kry<br>pte<br>ret</b><span>${tale}</span></span>`;
 
-const opsaetning = s => `<div class="side">${F.top('')}<h1 class="krypttitel">Krypteret</h1>
-  <form class="panel">
-    ${F.spillere(s, 2, 'Hvem spiller?')}
-    ${F.kategorier(s, KRYPT_KORT, 'Kort')}
-    <fieldset><legend>Længde</legend>${F.segment('antal', [[10, 'Kort'], [20, 'Mellem'], [30, 'Lang']], s.antal)}
-      <p class="hint">${antalKort(s)} kort.</p></fieldset>
-  </form>
-  <div class="bund"><button class="knap" id="start" data-do="start">Start spillet</button>${F.flere()}</div></div>`;
+const opsaetning = s => F.opsaetning(s, { min: 2, alle: KRYPT_KORT, felter: F.valg('Antal kort', 'antal', [10, 20, 30], s.antal, 'kort'), resume: `${antalKort(s)} kort` });
 
 const spil = s => {
   const [svar, krypt, hint, note] = kort(s.bunke[s.i]), r = s.log[s.i];
@@ -52,9 +45,8 @@ const nytKort = s => {
 const vend = s => { s.ny = true; setTimeout(() => { s.ny = false; }); scrollTo(0, 0); };
 
 App.register({
-  id: 'krypteret', navn: 'Krypteret', tema: 'kryptspil',
-  beskrivelse: 'Læs volapykken højt, og hør, hvad der står.',
-  fakta: `2 til 8 personer, ${ALLE.length} kort`,
+  id: 'krypteret', navn: 'Krypteret', antal: '2–8', farve: 'kryptfler',
+  motiv: '<g transform="translate(2 8) scale(2)" fill="#1b1b1b"><path d="M17 4C8 4 3 10 3 18c0 6 3 9 4 12v6h14v-5h5c3 0 4-2 4-4v-5l3-1-3-7C29 8 25 4 17 4z"/><path d="M37 17l7-4M38 22h7M37 27l7 4" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>',
   forside: () => forside,
   igang: s => s.skaerm === 'spil' && `I er nået til kort ${s.i + 1} af ${s.bunke.length}`,
   // Navnene følger med fra Gæt, hvis de er skrevet der.

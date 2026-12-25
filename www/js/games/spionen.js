@@ -1,11 +1,10 @@
 {
 const F = Faelles, EMNER = Object.fromEntries(['steder', 'mad', 'dyr', 'ting', 'job'].map(k => [k, ORD_KORT[k]]));
-const ANTAL = Object.values(EMNER).reduce((n, k) => n + k.kort.length, 0);
 // Et kort er "emne:ord", så spionen kan få emnet at vide.
 const pulje = s => s.kat.flatMap(k => EMNER[k].kort.map(o => `${k}:${o}`));
 const del = s => { const [k, ord] = s.bunke[s.i].split(':'); return { emne: EMNER[k].navn, ord }; };
 
-const forside = F.forside('Hvem er spionen?', `<path d="M20 46c10-8 50-8 60 0l12 5c-14 9-70 9-84 0z" fill="#b9c4f2"/><path d="M28 45c1-20 7-28 13-28 5 0 5 3 9 3s4-3 9-3c6 0 12 8 13 28-12 5-32 5-44 0z" fill="#dfe5fb"/><path d="M27 40c14 5 32 5 46 0v7c-14 5-32 5-46 0z" fill="#ff5a4d"/><circle cx="34" cy="68" r="12" fill="#fff" stroke="#0f1838" stroke-width="5"/><circle cx="66" cy="68" r="12" fill="#fff" stroke="#0f1838" stroke-width="5"/><path d="M46 66q4-3 8 0" fill="none" stroke="#0f1838" stroke-width="5"/><circle cx="38" cy="69" r="4.5" fill="#0f1838"/><circle cx="70" cy="69" r="4.5" fill="#0f1838"/>`);
+const motiv = `<path d="M20 46c10-8 50-8 60 0l12 5c-14 9-70 9-84 0z" fill="#b9c4f2"/><path d="M28 45c1-20 7-28 13-28 5 0 5 3 9 3s4-3 9-3c6 0 12 8 13 28-12 5-32 5-44 0z" fill="#dfe5fb"/><path d="M27 40c14 5 32 5 46 0v7c-14 5-32 5-46 0z" fill="#ff5a4d"/><circle cx="34" cy="68" r="12" fill="#fff" stroke="#0f1838" stroke-width="5"/><circle cx="66" cy="68" r="12" fill="#fff" stroke="#0f1838" stroke-width="5"/><path d="M46 66q4-3 8 0" fill="none" stroke="#0f1838" stroke-width="5"/><circle cx="38" cy="69" r="4.5" fill="#0f1838"/><circle cx="70" cy="69" r="4.5" fill="#0f1838"/>`, forside = F.forside('Hvem er spionen?', motiv);
 
 const spil = s => {
   const { emne, ord } = del(s), r = s.log[s.i], top = F.top(`Runde ${s.i + 1} af ${s.bunke.length}`, 1);
@@ -55,15 +54,12 @@ const nyt = s => {
 let ses = false; // et kort, der er vendt, bliver lukket, hvis appen åbnes igen
 
 App.register({
-  id: 'spionen', navn: 'Hvem er spionen?', tema: 'farvespil spion',
-  beskrivelse: 'Alle kender ordet undtagen én. Find spionen.',
-  fakta: `4 til 8 personer, ${ANTAL} ord`,
+  id: 'spionen', navn: 'Hvem er spionen?', antal: '4–8', farve: 'spion', motiv,
   forside: () => forside,
   igang: s => s.skaerm === 'spil' && `I er nået til runde ${s.i + 1} af ${s.bunke.length}`,
   start: () => F.start(4, EMNER, { antal: 5, raekke: 'Runde' }),
   opdater: s => { if (s.fase === 'se' && !ses) s.fase = 'raek'; },
-  vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s) : F.opsaetning(s, {
-    titel: 'Hvem er spionen?', min: 4, alle: EMNER, felter: F.felt('Runder', 'antal', [[3, '3'], [5, '5'], [8, '8']], s.antal, 'Der er en ny spion i hver runde.') })) + F.ark(s, REGLER),
+  vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s) : F.opsaetning(s, { min: 4, alle: EMNER, enhed: 'ord', felter: F.valg('Runder', 'antal', [3, 5, 8], s.antal, 'runder'), resume: `${s.antal} runder med en ny spion i hver` })) + F.ark(s, REGLER),
   handlinger: {
     ...F.handlinger,
     start(s) { Object.assign(s, { bunke: F.traek(s, pulje(s), s.antal), log: [], i: 0, ark: null }); nyt(s); },
