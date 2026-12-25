@@ -50,7 +50,7 @@ const App = {
   },
 
   game() { return this.games.find(g => g.id === location.hash.slice(1)); },
-  now() { const g = this.game(); return this.state[g.id] ??= g.start(); },
+  now() { const g = this.game(), s = this.state[g.id] ??= g.start(); g.opdater?.(s); return s; },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.state)); } catch {} },
   say(t) { document.getElementById('live').textContent = t; },
 

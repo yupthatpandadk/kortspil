@@ -3,6 +3,13 @@ const F = Faelles;
 const ALLE = Object.values(KRYPT_KORT).flatMap(k => k.kort);
 const kort = id => ALLE.find(k => k[0] === id);
 const pulje = s => s.kat.flatMap(k => KRYPT_KORT[k].kort.map(c => c[0]));
+// Nye kategorier slås selv til, hvis man i forvejen spiller med alle de gamle.
+const opdater = s => {
+  const alle = Object.keys(KRYPT_KORT), kendt = s.kendt || ['mad', 'hverdag', 'danmark', 'ordsprog'];
+  if (kendt.length === alle.length) return;
+  if (kendt.every(k => s.kat.includes(k))) s.kat.push(...alle.filter(k => !kendt.includes(k)));
+  s.kendt = alle;
+};
 const antalKort = s => Math.min(s.antal, pulje(s).length);
 const point = s => s.hint ? 1 : 2;
 
@@ -53,8 +60,9 @@ App.register({
   // Navnene følger med fra Gæt, hvis de er skrevet der.
   start: () => {
     const kendte = App.state['gaet-en-sang']?.spillere || [];
-    return { skaerm: 'opsaetning', spillere: kendte.length > 1 ? [...kendte] : ['', '', ''], antal: 10, kat: Object.keys(KRYPT_KORT), set: [], bunke: [], log: [], i: 0, hint: false, vist: false, ark: null };
+    return { skaerm: 'opsaetning', spillere: kendte.length > 1 ? [...kendte] : ['', '', ''], antal: 10, kat: Object.keys(KRYPT_KORT), kendt: Object.keys(KRYPT_KORT), set: [], bunke: [], log: [], i: 0, hint: false, vist: false, ark: null };
   },
+  opdater,
   vis: s => (s.skaerm === 'spil' ? spil(s) : s.skaerm === 'slut' ? F.slut(s) : opsaetning(s)) + F.ark(s, REGLER),
   handlinger: {
     ...F.handlinger,
