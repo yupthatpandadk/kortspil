@@ -45,12 +45,12 @@ const nytKort = s => {
 const vend = s => { s.ny = true; setTimeout(() => { s.ny = false; }); scrollTo(0, 0); };
 
 App.register({
-  id: 'krypteret', navn: 'Krypteret', tema: 'kryptspil', farve: '#efefec',
+  id: 'krypteret', navn: 'Krypteret', tema: 'kryptspil',
   beskrivelse: 'Læs volapykken højt, og hør, hvad der står.',
   fakta: `2 til 8 personer, ${ALLE.length} kort`,
   forside: () => forside,
   igang: s => s.skaerm === 'spil' && `I er nået til kort ${s.i + 1} af ${s.bunke.length}`,
-  // Navnene følger med fra Gæt en Sang, hvis de er skrevet der.
+  // Navnene følger med fra Gæt, hvis de er skrevet der.
   start: () => {
     const kendte = App.state['gaet-en-sang']?.spillere || [];
     return { skaerm: 'opsaetning', spillere: kendte.length > 1 ? [...kendte] : ['', '', ''], antal: 10, kat: Object.keys(KRYPT_KORT), set: [], bunke: [], log: [], i: 0, hint: false, vist: false, ark: null };

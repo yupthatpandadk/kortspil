@@ -1,7 +1,7 @@
 // Appens skal: forside, navigation (hash), lagring og dialoger. Spillene ligger i js/games/.
 //
 // Et spil registreres med:
-//   App.register({ id, navn, beskrivelse, fakta, tema, forside(), igang(s), start(), vis(s), handlinger })
+//   App.register({ id, navn, beskrivelse, fakta, tema (css-klasse eller funktion af s), forside(), igang(s), start(), vis(s), handlinger })
 //   start() -> ny tilstand (ren JSON), vis(s) -> HTML, handlinger[navn](s, værdi, element) ændrer s.
 //   Knapper bruger data-do="navn" og evt. data-v="værdi".
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -78,8 +78,8 @@ const App = {
 
   render() {
     const root = document.getElementById('app'), focus = document.activeElement?.id, g = this.game();
-    document.body.className = g ? g.tema : 'hjem';
-    document.querySelector('meta[name=theme-color]').content = g ? g.farve : '#ffc62b';
+    document.body.className = !g ? 'hjem' : typeof g.tema === 'function' ? g.tema(this.now()) : g.tema;
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
     const popFoer = !!root.querySelector('dialog.pop');
     root.innerHTML = g ? g.vis(this.now()) : this.home();
     const d = root.querySelector('dialog');

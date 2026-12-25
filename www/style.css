@@ -10,7 +10,7 @@
 html,body{min-height:100%}
 body{margin:0;background:var(--gul);color:var(--ink);font:500 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input{-webkit-user-select:text;user-select:text}
-body.sang{color:#fff;background:var(--groen) radial-gradient(ellipse 130% 420px at 25% -60px,#5dbf35 99%,transparent 100%) no-repeat}
+body.sang{color:#fff;background:var(--b1) radial-gradient(ellipse 130% 420px at 25% -60px,var(--b2) 99%,transparent 100%) no-repeat}
 h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
 p{margin:0}
 button,input{font:inherit;color:inherit}
@@ -35,7 +35,7 @@ button{cursor:pointer;touch-action:manipulation}
 .fakta{font-weight:800;margin-bottom:10px}
 .snart{text-align:center;margin-top:auto;padding-top:12px}
 .bunke,.stor-bunke{border:0;background:none;padding:0;position:relative;width:min(56vw,230px);aspect-ratio:5/7;margin:14px 0 24px}
-.bunke::before,.bunke::after,.stor-bunke::before,.stor-bunke::after{content:"";position:absolute;inset:0;border-radius:20px;background:#fff;border:7px solid #fff;box-shadow:inset 0 0 0 200px #23821f,0 6px 0 #0003}
+.bunke::before,.bunke::after,.stor-bunke::before,.stor-bunke::after{content:"";position:absolute;inset:0;border-radius:20px;background:#fff;border:7px solid #fff;box-shadow:inset 0 0 0 200px var(--f3),0 6px 0 #0003}
 .bunke::before,.stor-bunke::before{transform:rotate(-11deg) translate(-9%,3%)}
 .bunke::after,.stor-bunke::after{transform:rotate(8deg) translate(8%,2%)}
 .bagside{position:absolute;inset:0;z-index:1;border:7px solid #fff;border-radius:20px;overflow:hidden;background:var(--groen);box-shadow:0 8px 0 #0003;transform:rotate(-2deg)}
@@ -72,8 +72,8 @@ input::placeholder{color:#577255;opacity:1}
 .besked h1{font-size:34px;overflow-wrap:anywhere}
 
 .kort{background:#fff;border:7px solid #fff;border-radius:26px;box-shadow:0 8px 0 #0f4a1866;color:#fff;overflow:hidden}
-.kort h1{font-size:38px;padding:16px 0 12px;background:linear-gradient(#6cc63b,#4aae2f);border-radius:19px 19px 0 0}
-.kort ol{list-style:none;margin:0;padding:4px 14px 30px;background:#1f7a1c;border-radius:0 0 50% 50%/0 0 28px 28px}
+.kort h1{font-size:38px;padding:16px 0 12px;background:linear-gradient(var(--f1),var(--f2));border-radius:19px 19px 0 0}
+.kort ol{list-style:none;margin:0;padding:4px 14px 30px;background:var(--f3);border-radius:0 0 50% 50%/0 0 28px 28px}
 .kort li{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;min-height:50px;padding:7px 0;border-top:2px solid #ffffff2b;line-height:1.3;font-weight:700}
 .kort li:first-child{border:0}
 .kort li.nu{font-size:19px;font-weight:800}
@@ -197,3 +197,17 @@ dialog.pop.ud::backdrop{animation:frem .2s reverse both}
 @keyframes konfetti{0%{opacity:1;transform:rotate(calc(var(--k)*22.5deg)) translateY(-30px)}65%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--k)*22.5deg)) translateY(-165px) rotate(200deg)}}
 @media(prefers-reduced-motion:reduce){dialog.pop,dialog.pop::backdrop,.pop *{animation:none!important}}
 .konfetti i:nth-child(1){--k:0}.konfetti i:nth-child(2){--k:1}.konfetti i:nth-child(3){--k:2}.konfetti i:nth-child(4){--k:3}.konfetti i:nth-child(5){--k:4}.konfetti i:nth-child(6){--k:5}.konfetti i:nth-child(7){--k:6}.konfetti i:nth-child(8){--k:7}.konfetti i:nth-child(9){--k:8}.konfetti i:nth-child(10){--k:9}.konfetti i:nth-child(11){--k:10}.konfetti i:nth-child(12){--k:11}.konfetti i:nth-child(13){--k:12}.konfetti i:nth-child(14){--k:13}.konfetti i:nth-child(15){--k:14}.konfetti i:nth-child(16){--k:15}
+
+/* Farver pr. slags kort: f1-f3 er kortet (lys til mørk), b1-b2 er baggrunden */
+:root{--f1:#6cc63b;--f2:#4aae2f;--f3:#1f7a1c;--b1:#2f9a26;--b2:#5dbf35}
+.kat-dyr{--f1:#ffab2e;--f2:#ee7d10;--f3:#9c4304;--b1:#bf5806;--b2:#dd7a14}
+.kat-havdyr{--f1:#4cc3ec;--f2:#1a97cf;--f3:#0a5484;--b1:#0f6fa6;--b2:#2595cc}
+.kat-legetoej{--f1:#ff6d5e;--f2:#e0342f;--f3:#97161c;--b1:#bb2027;--b2:#dc4641}
+.kat-eventyr{--f1:#b887e6;--f2:#8c52c4;--f3:#552587;--b1:#6d37a3;--b2:#8f5bc4}
+.kat-tegneserie{--f1:#ff86b4;--f2:#e04384;--f3:#90174f;--b1:#b32566;--b2:#d64c88}
+.kat-superhelt{--f1:#6d92f5;--f2:#3d63dc;--f3:#1c337f;--b1:#2a48ae;--b2:#476bd8}
+.bagside .f1{fill:var(--f1)}.bagside .f2{fill:var(--f2)}.bagside .f3{fill:var(--f3)}
+.logo.halvlangt b,.logo.halvlangt i{font-size:.74em}.logo.halvlangt i{font-size:.5em}
+.logo.langt b{font-size:.6em}.logo.langt i{font-size:.44em}
+.noder .stjerne{stroke:none}
+.logo.solo b{font-size:1.6em}.titel .logo.solo b{font-size:1.35em}
