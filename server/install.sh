@@ -9,7 +9,9 @@
 #   --cloudflare-token           brug din egen faste Cloudflare Tunnel (spørger efter nøglen); kræver også --domaene
 #   --afinstaller                fjern det hele igen
 #
-# Alt ligger i /opt/kortspil og /var/lib/kortspil. Node.js og Caddy installeres kun dér og rører ikke ved resten af systemet.
+# Kører nginx allerede på port 80 og 443, får Kortspil sin egen side dér (zz-kortspil). Dine andre sider bliver ikke ændret.
+# Certifikatet kommer fra Let's Encrypt gennem certbot, og scriptet siger ja til deres betingelser.
+# Alt andet ligger i /opt/kortspil og /var/lib/kortspil. Node.js og Caddy installeres kun dér og rører ikke ved resten af systemet.
 set -euo pipefail
 
 main() {
@@ -19,6 +21,39 @@ main() {
 
   sig() { printf '\n\033[1m%s\033[0m\n' "$*"; }
   fejl() { printf '\n\033[31mFejl:\033[0m %s\n' "$*" >&2; exit 1; }
+
+  fjern_nginx() {
+    local f fandt=''
+    for f in /etc/nginx/sites-enabled/zz-kortspil /etc/nginx/sites-available/zz-kortspil /etc/nginx/conf.d/zz-kortspil.conf; do [ -e "$f" ] || [ -L "$f" ] || continue; rm -f "$f"; fandt=ja; done
+    if [ -n "$fandt" ] && nginx -t 2>/dev/null; then systemctl reload nginx; fi
+  }
+  # Skriver vores side til nginx og genindlæser den. $1: "http" (kun til at hente certifikatet) eller "https".
+  # Er noget galt, fjernes siden igen, så de andre sider kører videre som før.
+  skriv_nginx() {
+    local fil=/etc/nginx/conf.d/zz-kortspil.conf
+    [ -d /etc/nginx/sites-available ] && nginx -T 2>/dev/null | grep -q 'include.*sites-enabled' && fil=/etc/nginx/sites-available/zz-kortspil
+    {
+      printf '# Lavet af Kortspils installer. Bliver overskrevet, når den køres igen.\nserver {\n  listen 80;\n  server_name %s;\n  location /.well-known/acme-challenge/ { root %s/certbot; }\n  location / { return 301 https://$host$request_uri; }\n}\n' "$host" "$DATA"
+      [ "$1" = https ] && printf 'server {\n  listen 443 ssl;\n  server_name %s;\n  ssl_certificate /etc/letsencrypt/live/%s/fullchain.pem;\n  ssl_certificate_key /etc/letsencrypt/live/%s/privkey.pem;\n  location / {\n    proxy_pass http://127.0.0.1:%s;\n    proxy_http_version 1.1;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $remote_addr;\n    proxy_set_header CF-Connecting-IP "";\n    proxy_set_header Upgrade $http_upgrade;\n    proxy_set_header Connection "upgrade";\n    proxy_read_timeout 120s;\n  }\n}\n' "$host" "$host" "$host" "$port"
+    } >"$fil"
+    [[ $fil = */sites-available/* ]] && ln -sf "$fil" /etc/nginx/sites-enabled/zz-kortspil
+    if nginx -t 2>"$tmp/nginx"; then systemctl reload nginx; sleep 1; else cat "$tmp/nginx"; fjern_nginx; return 1; fi
+  }
+  # Giver Kortspil sin egen adresse i den nginx, der allerede kører.
+  med_nginx() {
+    [ -n "$host" ] || return 1
+    nginx -t 2>/dev/null || { echo 'nginx melder fejl i sin egen opsætning (se: sudo nginx -t), så den rører jeg ikke ved.'; return 1; }
+    echo "nginx kører allerede. Laver en ny side til $host ved siden af dine andre."
+    command -v certbot >/dev/null || { echo 'Installerer certbot, som henter det gratis certifikat.'; apt-get update -qq; apt-get install -y -qq certbot >/dev/null || return 1; }
+    mkdir -p "$DATA/certbot"; chmod 755 "$DATA" "$DATA/certbot"
+    skriv_nginx http || return 1
+    if ! certbot certonly --webroot -w "$DATA/certbot" -d "$host" --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring --deploy-hook 'systemctl reload nginx' >"$tmp/certbot" 2>&1; then
+      tail -n 12 "$tmp/certbot"; fjern_nginx; return 1
+    fi
+    skriv_nginx https || return 1
+    for i in 1 2 3 4 5; do curl -fs --max-time 4 --resolve "$host:443:127.0.0.1" "https://$host/kortspil.json" >/dev/null && { adresse="https://$host"; return 0; }; sleep 1; done
+    echo 'nginx viste ikke Kortspil på den nye adresse.'; fjern_nginx; return 1
+  }
 
   while [ $# -gt 0 ]; do case $1 in
     --domaene) domaene=${2:-}; [[ $domaene =~ ^[A-Za-z0-9.-]+$ ]] || fejl 'Skriv et domæne efter --domaene, for eksempel spil.eksempel.dk'; shift 2;;
@@ -33,6 +68,7 @@ main() {
 
   if [ "$maade" = fjern ]; then
     systemctl disable --now kortspil kortspil-web kortspil-tunnel 2>/dev/null || true
+    fjern_nginx
     rm -f "$UNITS"/kortspil.service "$UNITS"/kortspil-web.service "$UNITS"/kortspil-tunnel.service
     systemctl daemon-reload
     rm -rf "$MAPPE" "$DATA"
@@ -76,7 +112,10 @@ main() {
   cp -r "$tmp/app/www" "$tmp/app/server" "$MAPPE/app/"
 
   sig '3/4 Starter serveren'
-  systemctl stop kortspil-web kortspil-tunnel kortspil 2>/dev/null || true
+  # Den gamle adresse (fx en midlertidig tunnel) slås fra, så der kun er én ad gangen.
+  systemctl disable --now kortspil-web kortspil-tunnel 2>/dev/null || true
+  rm -f "$UNITS/kortspil-web.service" "$UNITS/kortspil-tunnel.service" "$MAPPE/tunnel.env"
+  systemctl stop kortspil 2>/dev/null || true
   port=3137
   while ss -ltnH "sport = :$port" | grep -q .; do port=$((port + 1)); done
   local FAST="User=kortspil
@@ -108,25 +147,29 @@ EOF
 
   sig '4/4 Finder en sikker adresse'
   if [ -z "$maade" ]; then
-    if ss -ltnH '( sport = :80 or sport = :443 )' | grep -q .; then
-      echo 'Port 80 eller 443 bruges allerede af et andet program, og det rører jeg ikke ved.'
-      if [ -n "$domaene" ]; then
-        echo "Peg $domaene videre til http://127.0.0.1:$port i det program. WebSocket skal være slået til. I nginx ser det sådan ud:"
-        printf '\n  location / {\n    proxy_pass http://127.0.0.1:%s;\n    proxy_http_version 1.1;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $remote_addr;\n    proxy_set_header Upgrade $http_upgrade;\n    proxy_set_header Connection "upgrade";\n    proxy_read_timeout 120s;\n  }\n\n' "$port"
-        echo "Når det er gjort, er adressen: https://$domaene"
-        return
-      fi
-      maade=tunnel
-    else maade=web; fi
-  fi
-
-  if [ "$maade" = web ]; then
     host=$domaene
     if [ -z "$host" ]; then
       local ip; ip=$(curl -4 -fsS --max-time 10 https://checkip.amazonaws.com || true)
       # sslip.io giver enhver IP-adresse et navn, så der kan laves et gratis certifikat uden et domæne.
       [[ $ip =~ ^[0-9.]+$ ]] && host="${ip//./-}.sslip.io"
     fi
+    local optaget; optaget=$(ss -ltnpH '( sport = :80 or sport = :443 )')
+    if [ -z "$optaget" ]; then maade=web
+    elif [[ $optaget = *'"nginx"'* ]] && command -v nginx >/dev/null; then
+      if med_nginx; then maade=nginx
+      elif [ -n "$domaene" ]; then fejl "Kunne ikke sætte $domaene op i nginx. Dine andre sider er ikke ændret. Tjek, at domænet peger på denne maskine, og se teksten ovenfor."
+      else echo 'Det lykkedes ikke, så jeg bruger en midlertidig adresse i stedet. Dine andre sider er ikke ændret.'; maade=tunnel; fi
+    elif [ -n "$domaene" ]; then
+      echo 'Port 80 eller 443 bruges af et andet program end nginx, og det rører jeg ikke ved.'
+      echo "Send $domaene videre til http://127.0.0.1:$port i det program, og slå WebSocket til. Så er adressen: https://$domaene"
+      return
+    else
+      echo 'Port 80 eller 443 bruges af et andet program end nginx, og det rører jeg ikke ved. Bruger en midlertidig adresse i stedet.'
+      maade=tunnel
+    fi
+  fi
+
+  if [ "$maade" = web ]; then
     if [ -n "$host" ]; then
       if [ ! -x "$MAPPE/caddy" ]; then
         local v; v=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/caddyserver/caddy/releases/latest || true); v=${v##*/v}
@@ -136,7 +179,7 @@ EOF
         (cd "$tmp" && grep " $cf\$" csum | sha512sum -c --quiet -) || fejl 'Caddy blev ikke hentet rigtigt. Prøv igen.'
         tar -xzf "$tmp/$cf" -C "$MAPPE" caddy
       fi
-      printf '{\n  admin off\n}\n%s {\n  encode gzip\n  reverse_proxy 127.0.0.1:%s\n}\n' "$host" "$port" >"$MAPPE/Caddyfile"
+      printf '{\n  admin off\n}\n%s {\n  encode gzip\n  reverse_proxy 127.0.0.1:%s {\n    header_up -CF-Connecting-IP\n  }\n}\n' "$host" "$port" >"$MAPPE/Caddyfile"
       cat >"$UNITS/kortspil-web.service" <<EOF
 [Unit]
 Description=Sikker adresse til Kortspil
