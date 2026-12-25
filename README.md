@@ -16,7 +16,7 @@ Hvem er spionen?, Hvem er mest…?, Tegn og gæt, Sandt eller falsk og Sig det s
 curl -fsSL https://raw.githubusercontent.com/yupthatpandadk/kortspil/main/server/install.sh | sudo bash
 ```
 
-Scriptet finder selv en sikker adresse og viser den til sidst. Skriv adressen i `server.json`, så finder alle apps serveren uden at skulle opdateres. Kør samme kommando igen for at opdatere, og se øverst i `server/install.sh`, hvordan man bruger sit eget domæne eller fjerner det igen.
+Scriptet finder selv en sikker adresse og viser den til sidst. Lav adressen om med `printf %s https://spil.eksempel.dk | base64 -w0 | rev`, og sæt den ind som `a` i `server.json`, så finder alle apps serveren uden at skulle opdateres. Kør samme kommando igen for at opdatere, og se øverst i `server/install.sh`, hvordan man bruger sit eget domæne eller fjerner det igen.
 Serveren gemmer intet på disken. Navne, svar og tegninger ligger i hukommelsen, til spillet er slut.
 
 Prøv den lokalt med `cd server && npm install && npm start`, og åbn http://localhost:3137.

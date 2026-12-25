@@ -1,6 +1,6 @@
 // Forbindelsen til serveren, når I spiller på flere telefoner. Finder selv adressen og forbinder igen, hvis nettet ryger.
 const Forbindelse = {
-  // Her står serverens adresse. Filen kan rettes på GitHub, uden at appen skal installeres igen.
+  // Her står serverens adresse, skrevet baglæns i base64, så den ikke kan læses direkte. Det skjuler den, men er ikke en lås. Filen kan rettes på GitHub, uden at appen skal installeres igen.
   ADRESSEFIL: 'https://raw.githubusercontent.com/yupthatpandadk/kortspil/main/server.json',
   ws: null, forsoeg: 0, sidst: 0, ur: 0, vil: null, status: 'lukket', modtag: null, aendret: null,
 
@@ -18,7 +18,7 @@ const Forbindelse = {
     const app = window.capacitorExports?.Capacitor.isNativePlatform();
     if (!app && /^https?:$/.test(location.protocol)) try { if ((await this.hent('/kortspil.json')).kortspil) return location.origin; } catch {}
     if (egen) return egen;
-    try { return this.rens((await this.hent(this.ADRESSEFIL)).adresse); } catch { return null; } // null: kunne ikke spørge
+    try { return this.rens(atob([...((await this.hent(this.ADRESSEFIL)).a || '')].reverse().join(''))); } catch { return null; } // null: kunne ikke spørge
   },
 
   saet(st) { if (this.status !== st) { this.status = st; this.aendret?.(); } },

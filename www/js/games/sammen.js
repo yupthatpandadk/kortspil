@@ -37,7 +37,7 @@ const lobby = () => {
   const min = V.min - V.spillere.length;
   return `<div class="side">${top('')}
     <section class="kodekort"><p>${V.vaert ? 'Vis koden til de andre' : 'Du er med i spil'}</p><h1 aria-label="Kode ${V.kode.split('').join(' ')}">${V.kode}</h1>
-      <div class="qr">${qr(link())}</div><p>Skan koden, eller åbn <b>${esc(adresse.replace(/^https?:\/\//, ''))}</b></p>
+      <div class="qr">${qr(link())}</div><p>Skan den, eller skriv koden i appen</p>
       <button class="knap hvid" id="del" data-do="del">${kortVist ? 'Linket er kopieret' : 'Send link'}</button></section>
     <section class="panel"><fieldset><legend>${F.ental(V.spillere.length, 'spiller', 'spillere')}</legend><ul class="deltagere">${V.spillere.map(p => `<li class="${p.online ? '' : 'vaek'}"><span>${esc(p.navn)}${p.id === V.dig ? ' (dig)' : ''}${p.online ? '' : ' er væk'}</span>${V.vaert && p.id !== V.dig ? `<button class="rund" id="smid-${p.id}" data-do="gor" data-a="smid" data-v="${p.id}" aria-label="Tag ${esc(p.navn)} ud">${ikon('luk')}</button>` : ''}</li>`).join('')}</ul></fieldset>
     ${V.vaert ? `<fieldset><legend>Spil</legend><div class="chips">${V.spillene.map(([k, n]) => `<button type="button" id="spil-${k}" data-do="gor" data-a="spil" data-v="${k}" aria-pressed="${k === V.spil}">${esc(n)}</button>`).join('')}</div></fieldset>

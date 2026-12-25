@@ -241,7 +241,6 @@ EOF
   sig 'Færdig! Serveren kører, og den starter selv igen, når maskinen genstarter.'
   printf '\n  Adresse:  \033[1;32m%s\033[0m\n\n' "$adresse"
   echo "Åbn adressen på en telefon, og tryk på “Spil på flere telefoner”."
-  echo 'Send adressen til Claude, så finder alle apps serveren af sig selv.'
   [ "$maade" = tunnel ] && printf '\nBemærk: Denne adresse er midlertidig og skifter, når maskinen genstarter. Få en fast adresse med --domaene eller --cloudflare-token.\n'
   return 0
 }
