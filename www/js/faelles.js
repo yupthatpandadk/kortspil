@@ -1,8 +1,9 @@
 // Byggeklodser, som spillene deler: spillere, point, topbjælke, valg og dialoger.
-// Et spils tilstand har: spillere [navn], log [{ p: spillernr eller -1, pt: point, l: evt. oplæser }], ark (åben dialog).
+// Et spils tilstand har: spillere [navn], log [{ p: spillernr, liste af numre eller -1, pt: point, l: evt. oplæser }],
+// ark (åben dialog) og evt. trin (hvor mange linjer i loggen der hører til ét kort).
 const Faelles = {
   navn: (s, i) => s.spillere[i].trim() || `Spiller ${i + 1}`,
-  sum: (s, p) => s.log.reduce((n, r) => n + (r.p === p ? r.pt : 0), 0),
+  sum: (s, p, log = s.log) => log.reduce((n, r) => n + ([].concat(r.p).includes(p) ? r.pt : 0), 0),
   ental: (n, en, flere) => `${n} ${n === 1 ? en : flere}`,
 
   // Kort, der ikke er set før, kommer først. Når alle er set, begynder bunken forfra.
@@ -55,8 +56,9 @@ const Faelles = {
   hvem: (s, point) => s.ark === 'gaet' ? '' : `<button class="knap" id="hvem" data-do="ark" data-v="gaet">Hvem gættede den? <small>${point} point</small></button>`,
 
   pointkort(s) {
+    const t = s.trin || 1, kort = Array.from({ length: Math.ceil(s.log.length / t) }, (_, n) => s.log.slice(n * t, n * t + t));
     return `<div class="scroll"><table><thead><tr><th scope="col">Kort</th>${s.spillere.map((_, i) => `<th scope="col">${esc(this.navn(s, i))}</th>`).join('')}</tr></thead>
-      <tbody>${s.log.map((r, n) => `<tr><th scope="row">${n + 1}</th>${s.spillere.map((_, i) => `<td>${r.p === i ? r.pt : r.l === i ? '<small>læser</small>' : '–'}</td>`).join('')}</tr>`).join('')}</tbody>
+      <tbody>${kort.map((l, n) => `<tr><th scope="row">${n + 1}</th>${s.spillere.map((_, i) => `<td>${this.sum(s, i, l) || (l[0].l === i ? '<small>læser</small>' : '–')}</td>`).join('')}</tr>`).join('')}</tbody>
       <tfoot><tr><th scope="row">I alt</th>${s.spillere.map((_, i) => `<td>${this.sum(s, i)}</td>`).join('')}</tr></tfoot></table></div>`;
   },
 

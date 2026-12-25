@@ -80,11 +80,11 @@ const App = {
     const root = document.getElementById('app'), focus = document.activeElement?.id, g = this.game();
     document.body.className = !g ? 'hjem' : typeof g.tema === 'function' ? g.tema(this.now()) : g.tema;
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
-    const popFoer = !!root.querySelector('dialog.pop');
+    const popFoer = root.querySelector('dialog.pop'), rul = popFoer?.scrollTop;
     root.innerHTML = g ? g.vis(this.now()) : this.home();
     const d = root.querySelector('dialog');
     if (popFoer) d?.classList.add('aaben'); // den er allerede oppe og skal ikke glide ind igen
-    if (d) { d.tabIndex = -1; d.showModal(); d.focus(); d.scrollTop = 0; d.addEventListener('cancel', e => { e.preventDefault(); this.act('luk'); }); }
+    if (d) { d.tabIndex = -1; d.showModal(); const samme = popFoer && focus && d.querySelector(`#${focus}`); (samme || d).focus({ preventScroll: true }); d.scrollTop = samme ? rul : 0; d.addEventListener('cancel', e => { e.preventDefault(); this.act('luk'); }); }
     else if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
   },
 
