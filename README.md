@@ -1,8 +1,8 @@
 # Kortspil
 
-Kortspil til Android og iOS. Første spil: **Gæt en Sang**. Bygget med Capacitor 8.
+Kortspil til Android og iOS. Spil: **Gæt en Sang** og **Krypteret**. Bygget med Capacitor 8.
 
-- `www/` – selve appen. Nye spil lægges i `www/js/games/` og indlæses i `www/index.html`.
+- `www/` – selve appen. Nye spil lægges i `www/js/games/`, bruger byggeklodserne i `www/js/faelles.js` og indlæses i `www/index.html`.
 - `android/`, `ios/` – de to app-projekter.
 - `assets/` – ikon og startbillede. Android-ikonets lag i `mipmap-anydpi-v26` er rettet i hånden.
 

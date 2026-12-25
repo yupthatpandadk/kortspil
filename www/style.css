@@ -120,3 +120,45 @@ dialog h2{font-size:28px}dialog h3{font-size:19px;margin-bottom:-10px}
 @media(prefers-reduced-motion:reduce){.ny{animation:none}}
 dialog:focus{outline:none}
 dialog .knap.hvid{background:#dff2d5;box-shadow:0 5px 0 #a9d198;margin-bottom:5px}
+
+/* Forsiden med flere spil */
+.spilliste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 20px;margin-top:4px}
+.spilliste .valg{grid-template-rows:auto auto 1fr auto auto;align-content:start}
+.spilliste .bunke{width:min(33vw,160px);margin:12px 0 20px}
+.spilliste .valg h2{font-size:25px}
+.spilliste .valg p{font-size:16px;line-height:1.35}
+.spilliste .bagside,.spilliste .bunke::before,.spilliste .bunke::after{border-width:5px;border-radius:15px}
+.spilliste .bagside .logo{font-size:min(4.6vw,22px)}
+
+/* Krypteret */
+body.kryptspil{--groen:#1b1b1b;background:#efefec;color:#1b1b1b}
+.kryptspil .knap{background:#1b1b1b;color:#fff;box-shadow:0 5px 0 #8c8c86}
+.kryptspil .knap.hvid{background:#ffd21f;color:#1b1b1b;box-shadow:0 5px 0 #b08900}
+.kryptspil .rund{background:#dcdcd6}
+.kryptspil .panel,.kryptspil dialog{color:#1b1b1b}
+.kryptspil :is(.segment,.chips button,.panel .rund){background:#ecece7}
+.kryptspil .segment button{background:none}
+.kryptspil :is(.segment,.chips) [aria-pressed=true]{background:#f7c600;color:#1b1b1b}
+.kryptspil :is(.hint,small){color:#55554f}
+.kryptspil input{border-color:#8a8a82;color:#1b1b1b}.kryptspil input::placeholder{color:#66665f}
+.kryptspil .tilfoej{color:#1b1b1b}
+.kryptspil :focus-visible,.kryptspil :is(.panel,dialog) :focus-visible{outline-color:#1b1b1b}
+.kryptspil .styring h2 span{color:#1b1b1b}
+.kryptspil .stilling li{background:#dcdcd6}.kryptspil .stilling i{background:#c6c6be}.kryptspil .stilling .forrest i{background:#f7c600}
+.krypttitel{font-size:52px;text-align:center}
+.bunke .kryptbunke{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;border-radius:15px;background:#f7c600;color:#1b1b1b;box-shadow:0 8px 0 #0003;transform:rotate(2deg);border:5px solid #fff;text-align:left}
+.kryptbunke b{padding:12% 12% 0;font:800 min(9.4vw,45px)/.95 var(--display)}
+.kryptbunke span{display:grid;place-items:center;height:24%;background:#fff}
+.bunke:has(.kryptbunke)::before,.bunke:has(.kryptbunke)::after{background:#fff;box-shadow:inset 0 0 0 200px #d9a900,0 6px 0 #0003}
+.tale{height:26px;width:auto;flex:none}
+.krypt,.loesning{border-radius:26px;overflow:hidden;box-shadow:0 8px 0 #c9c9c2;display:flex;flex-direction:column}
+.krypt{flex:1;min-height:360px;background:#f7c600}
+.krypt h1{flex:1;display:grid;align-content:center;padding:28px 26px;font-size:clamp(44px,14.5vw,68px);line-height:1.02;overflow-wrap:break-word;text-wrap:wrap}
+.krypt p{display:flex;gap:12px;align-items:center;justify-content:center;min-height:74px;padding:12px 20px;background:#fff;font:800 21px/1.2 var(--display);text-align:center}
+.vaerdi{text-align:center;font-weight:800}
+.loesning{background:#fff;text-align:center;padding-bottom:22px;gap:16px}
+.loesning>span{align-self:center;padding:8px 24px 10px;border-radius:0 0 18px 18px;background:#f7c600;font:800 17px/1.2 var(--display)}
+.loesning h1{font-size:clamp(34px,10.5vw,46px);padding:22px 20px;overflow-wrap:break-word}
+.loesning p{padding:0 26px}
+.loesning .haint{padding:12px 20px;background:#f7c600;font:800 20px/1.2 var(--display)}
+.loesning .lyd{color:#55554f;font-weight:700}

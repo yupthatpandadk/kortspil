@@ -79,12 +79,12 @@ const App = {
 
   home() {
     return `<div class="side forside"><h1>Kortspil</h1>
-      ${this.games.map(g => {
+      <div class="spilliste">${this.games.map(g => {
         const s = this.state[g.id], igang = s && g.igang(s);
         return `<section class="valg"><button class="bunke" data-do="spil" data-v="${g.id}" aria-label="Åbn ${esc(g.navn)}">${g.forside()}</button>
           <h2>${esc(g.navn)}</h2><p>${esc(g.beskrivelse)}</p><p class="fakta">${esc(igang || g.fakta)}</p>
-          <button class="knap" id="aabn-${g.id}" data-do="spil" data-v="${g.id}">${igang ? 'Fortsæt spillet' : 'Spil'}</button></section>`;
-      }).join('')}
+          <button class="knap" id="aabn-${g.id}" data-do="spil" data-v="${g.id}">${igang ? 'Fortsæt' : 'Spil'}</button></section>`;
+      }).join('')}</div>
       <p class="snart">Der kommer flere spil i kassen.</p></div>`;
   },
 };
