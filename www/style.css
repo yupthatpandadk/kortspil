@@ -159,7 +159,7 @@ body.kryptspil{--groen:#1b1b1b;background:#efefec;color:#1b1b1b}
 .loesning{background:#fff;text-align:center;padding-bottom:22px;gap:16px}
 .loesning>span{align-self:center;padding:8px 24px 10px;border-radius:0 0 18px 18px;background:#f7c600;font:800 17px/1.2 var(--display)}
 /* --ord er længden på det længste ord, så det altid kan stå på én linje */
-.loesning h1{font-size:min(10.5vw,46px,(min(100vw,480px) - 72px)/(var(--ord)*.57));padding:22px 20px;overflow-wrap:break-word}
+.loesning h1{font-size:min(10.5vw,46px,(min(100vw,480px) - 72px)/(var(--ord)*.64));padding:22px 20px;overflow-wrap:break-word}
 .loesning p{padding:0 26px}
 .loesning .haint{padding:12px 20px;background:#f7c600;font:800 20px/1.2 var(--display)}
 .loesning .lyd{color:#55554f;font-weight:700}
